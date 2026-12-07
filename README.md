@@ -59,6 +59,8 @@ Do steps 1 to 5 before step 6: once step 6 is saved the Worker only accepts Acce
 
 Edit `chrome.js`, then run `node scripts/sync-chrome.mjs` to copy the change into `public/index.html`, `public/costing-suite.html` and `public/shop.html`. The blog and About pages pick it up automatically.
 
+**Social profiles** live in the `SOCIALS` list at the top of `chrome.js`. That one list drives the footer icons, the "Find After Five on" row on About, and the `sameAs` links in the Organization structured data on blog posts and About. The homepage's own Organization data and the `twitter:site` handle in the static pages' `<head>` are plain HTML, so update those by hand if a profile changes.
+
 ## What's not in this repo
 
 - **Blog posts and subscribers.** These live in the `afterfive-journal` D1 database, not in files.

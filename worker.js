@@ -2,7 +2,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // worker.js
-import { siteHeader, siteFollow, siteFooter } from "./chrome.js";
+import { siteHeader, siteFollow, siteFooter, siteSocials, SOCIAL_URLS, TWITTER_HANDLE } from "./chrome.js";
 import "./public/assets/md.js";
 import { TOOLS, REGIONS, toolBySlug } from "./tools.js";
 var FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&family=Bodoni+Moda:ital,opsz,wght@1,6..96,500;1,6..96,600;1,6..96,700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css">`;
@@ -46,6 +46,7 @@ img{max-width:100%;display:block}a{color:inherit;text-decoration:none}
 .about-hero h1{font-size:clamp(2.4rem,5vw,4rem);margin:.8rem 0 0}
 .about-hero p{color:#4a433b;max-width:44ch;margin:1.1rem 0 0;font-size:1.15rem}
 .about-hero img{width:100%;aspect-ratio:6/5;object-fit:cover;border-radius:var(--r);box-shadow:0 24px 60px rgba(20,18,16,.14)}
+.about-socials{margin-top:2.4rem}.about-socials .eyebrow{color:var(--gold-ink);margin:0 0 .9rem}.about-socials .sx-socs a{color:#fff;text-decoration:none}
 .about-story{border-top:1px solid var(--line);padding-bottom:3rem}
 .about-story .body>p:first-child{font-size:1.3rem;line-height:1.55;color:var(--ink)}
 .about-story .body>p:first-child::first-letter{all:unset}
@@ -201,7 +202,7 @@ function layout({ title, desc, body, active = "", canonical = "", ogType = "webs
   <title>${esc(title)}</title><meta name="description" content="${escAttr(desc || "")}">
   <link rel="icon" href="/assets/favicon.png"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">${canonical ? `<link rel="canonical" href="${escAttr(canonical)}"><meta property="og:url" content="${escAttr(canonical)}">` : ""}${noindex ? '<meta name="robots" content="noindex">' : ""}
   <meta property="og:type" content="${ogType}"><meta property="og:site_name" content="After Five Founder"><meta property="og:title" content="${escAttr(title)}"><meta property="og:description" content="${escAttr(desc || "")}"><meta property="og:image" content="${escAttr(ogImage)}">${ogImage.endsWith("/assets/og.jpg") ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : ""}
-  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escAttr(title)}"><meta name="twitter:description" content="${escAttr(desc || "")}"><meta name="twitter:image" content="${escAttr(ogImage)}">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="${TWITTER_HANDLE}"><meta name="twitter:title" content="${escAttr(title)}"><meta name="twitter:description" content="${escAttr(desc || "")}"><meta name="twitter:image" content="${escAttr(ogImage)}">
   <link rel="alternate" type="application/rss+xml" title="After Five Founder" href="/feed.xml">
   ${FONTS}<style>${CSS}</style>${head}</head>
   <body>${siteHeader(active)}${body}${siteFollow({ source: "blog" })}${siteFooter()}<script src="/assets/site.js" defer><\/script><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "dd631d4caee3489ca4fb0bec69f6f42e"}'><\/script></body></html>`;
@@ -246,7 +247,7 @@ function jsonLd(obj) {
   return `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, "\\u003c")}<\/script>`;
 }
 __name(jsonLd, "jsonLd");
-var PUBLISHER = { "@type": "Organization", name: "After Five Founder", url: SITE + "/", logo: { "@type": "ImageObject", url: SITE + "/assets/logo-full.png" } };
+var PUBLISHER = { "@type": "Organization", name: "After Five Founder", url: SITE + "/", logo: { "@type": "ImageObject", url: SITE + "/assets/logo-full.png" }, sameAs: SOCIAL_URLS };
 var AUTHOR = { "@type": "Person", name: "Emma", url: SITE + "/about", jobTitle: "Founder, After Five Founder" };
 async function publishedPosts(env) {
   const { results } = await env.DB.prepare(`SELECT * FROM articles WHERE status='published' ORDER BY published_at DESC, id DESC`).all();
@@ -505,6 +506,10 @@ function aboutPage() {
         <p>After Five is where I\u2019m giving things a go, figuring out what works, learning from what doesn\u2019t, and sharing it all along the way.</p>
         <blockquote class="pull">Because this isn\u2019t about having all the answers. It\u2019s about being willing to figure them out.</blockquote>
         <p style="margin-top:1.6rem"><a class="btn btn-dark" href="#join">Follow the journey</a></p>
+        <div class="about-socials">
+          <p class="mono eyebrow">Find After Five on</p>
+          ${siteSocials()}
+        </div>
       </div>
       <section class="labels" id="labels" aria-labelledby="labels-h">
         <h2 class="serif" id="labels-h" style="font-size:clamp(1.6rem,3vw,2.2rem);margin:0">How posts are <em>labelled.</em></h2>
@@ -512,7 +517,7 @@ function aboutPage() {
         <dl>${Object.entries(KINDS).map(([k, n]) => `<dt><span class="kind kind-${k}">${n}</span></dt><dd>${KIND_HELP[k]}</dd>`).join("")}</dl>
       </section>
     </div></div>`;
-  return htmlResp(layout({ active: "about", canonical: SITE + "/about", head: jsonLd({ "@context": "https://schema.org", "@type": "AboutPage", url: SITE + "/about", mainEntity: AUTHOR }), title: "About \u2014 After Five Founder", desc: "The story behind After Five \u2014 an honest experiment in what actually helps a small business, from AI to automation to getting more out of the tools you already pay for.", body }));
+  return htmlResp(layout({ active: "about", canonical: SITE + "/about", head: jsonLd({ "@context": "https://schema.org", "@type": "AboutPage", url: SITE + "/about", mainEntity: AUTHOR, publisher: PUBLISHER }), title: "About \u2014 After Five Founder", desc: "The story behind After Five \u2014 an honest experiment in what actually helps a small business, from AI to automation to getting more out of the tools you already pay for.", body }));
 }
 __name(aboutPage, "aboutPage");
 async function hmac(secret, data) {
