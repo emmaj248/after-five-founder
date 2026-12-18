@@ -5,6 +5,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 import { siteHeader, siteFollow, siteFooter, siteSocials, SOCIAL_URLS, TWITTER_HANDLE } from "./chrome.js";
 import "./public/assets/md.js";
 import { TOOLS, REGIONS, toolBySlug } from "./tools.js";
+import { WorkerEntrypoint } from "cloudflare:workers";
 var FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&family=Bodoni+Moda:ital,opsz,wght@1,6..96,500;1,6..96,600;1,6..96,700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css">`;
 var CSS = `
 :root{--gold:#B0894E;--gold-ink:#7A5C2E;--muted:#6B625A;--ink:#1A1512;--warm:#FAF8F4;--blush:#EDE6D9;--cream:#F2ECE1;--line:#EADFD2;--r:22px}
@@ -729,10 +730,10 @@ __name(saveEditorial, "saveEditorial");
 // Publishing is a human step: only the signed-in editor can make a post live, and the
 // first publish records who approved it and when. Columns come from
 // migrations/0002_approval_fields.sql; until it runs, posts still save and publish.
-async function saveApproval(env, id, before, after) {
+async function saveApproval(env, id, before, after, by = "editor") {
   if (before === after) return "";
   try {
-    if (after === "published") await env.DB.prepare(`UPDATE articles SET approved_by='editor',approved_at=datetime('now'),unpublished_at=NULL WHERE id=?`).bind(id).run();
+    if (after === "published") await env.DB.prepare(`UPDATE articles SET approved_by=?,approved_at=datetime('now'),unpublished_at=NULL WHERE id=?`).bind(by, id).run();
     else if (before === "published") await env.DB.prepare(`UPDATE articles SET unpublished_at=datetime('now') WHERE id=?`).bind(id).run();
     return "";
   } catch (e) {
@@ -740,7 +741,7 @@ async function saveApproval(env, id, before, after) {
   }
 }
 __name(saveApproval, "saveApproval");
-async function saveArticle(env, b, id) {
+async function saveArticle(env, b, id, by = "editor") {
   const title = (b.title || "").trim();
   if (!title) return json({ error: "Add a title first." }, 400);
   const slug = b.slug ? slugify(b.slug) : slugify(title);
@@ -762,12 +763,12 @@ async function saveArticle(env, b, id) {
     let pub = cur.published_at;
     if (status === "published" && !pub) pub = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
     await env.DB.prepare(`UPDATE articles SET slug=?,title=?,excerpt=?,body_md=?,body_html=?,tag=?,cover_url=?,series_id=NULL,series_order=0,status=?,read_minutes=?,published_at=?,updated_at=datetime('now') WHERE id=?`).bind(slug, title, excerpt, md, html, tag, cover, status, read, pub, id).run();
-    const warn = [await saveEditorial(env, id, kind, verified), await saveApproval(env, id, cur.status, status)].filter(Boolean).join(" ");
+    const warn = [await saveEditorial(env, id, kind, verified), await saveApproval(env, id, cur.status, status, by)].filter(Boolean).join(" ");
     return json({ ok: true, id, slug, status, warn });
   }
   const pub = status === "published" ? (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) : null;
   const r = await env.DB.prepare(`INSERT INTO articles (slug,title,excerpt,body_md,body_html,tag,cover_url,series_id,series_order,status,read_minutes,published_at) VALUES (?,?,?,?,?,?,?,NULL,0,?,?,?)`).bind(slug, title, excerpt, md, html, tag, cover, status, read, pub).run();
-  const warn = [await saveEditorial(env, r.meta.last_row_id, kind, verified), await saveApproval(env, r.meta.last_row_id, "new", status)].filter(Boolean).join(" ");
+  const warn = [await saveEditorial(env, r.meta.last_row_id, kind, verified), await saveApproval(env, r.meta.last_row_id, "new", status, by)].filter(Boolean).join(" ");
   return json({ ok: true, id: r.meta.last_row_id, slug, status, warn });
 }
 __name(saveArticle, "saveArticle");
@@ -910,6 +911,49 @@ var worker_default = {
     }
   }
 };
+// Studio (studio.afterfivefounder.com) saves blog posts through this entry point.
+// It is reachable only through a Cloudflare service binding on the Studio Worker, never from the web,
+// so it needs no password. Studio signs Emma in with Cloudflare Access before it calls here.
+// Studio can save drafts and, when Emma presses Publish in Studio and confirms, make a post live.
+// Those posts record approved_by='studio'. Deleting posts stays in /admin.
+var STUDIO_MAX_BODY = 1e5;
+async function studioPost(env, id) {
+  const a = await env.DB.prepare(`SELECT id,slug,title,status,published_at,updated_at FROM articles WHERE id=?`).bind(id).first();
+  return a ? { id: a.id, slug: a.slug, title: a.title, status: a.status, published_at: a.published_at, updated_at: a.updated_at, url: SITE + "/blog/" + a.slug } : null;
+}
+__name(studioPost, "studioPost");
+var StudioBlog = class extends WorkerEntrypoint {
+  // post: { id?, title, slug?, excerpt?, tag?, body_md, cover_url?, kind?, verified_at? }
+  // publish: true makes it live; false keeps it a draft. A live post is never quietly taken down:
+  // saving one as a draft is refused, so Emma unpublishes in /admin on purpose.
+  async save(post, { publish = false } = {}) {
+    const b = post && typeof post === "object" ? post : {};
+    if (typeof b.body_md !== "string" || !b.body_md.trim()) return { ok: false, status: 400, error: "Write the post before sending it to the website." };
+    if (b.body_md.length > STUDIO_MAX_BODY) return { ok: false, status: 413, error: "This post is too long for the website editor." };
+    let id = null;
+    if (b.id != null) {
+      id = Number(b.id);
+      if (!Number.isSafeInteger(id) || id < 1) return { ok: false, status: 400, error: "Unknown website post." };
+      const cur = await studioPost(this.env, id);
+      if (!cur) return { ok: false, status: 404, error: "That post was deleted on the website. Send it again to create a new one.", gone: true };
+      if (cur.status === "published" && !publish) return { ok: false, status: 409, error: "This post is live. Use Update live post, or unpublish it in the website editor first.", post: cur };
+    }
+    const res = await saveArticle(this.env, {
+      title: b.title, slug: b.slug, excerpt: b.excerpt, tag: b.tag, body_md: b.body_md, cover_url: b.cover_url,
+      kind: b.kind, verified_at: b.verified_at, status: publish ? "published" : "draft"
+    }, id, "studio");
+    const out = await res.json();
+    if (!res.ok) return { ok: false, status: res.status, error: out.error || "The website could not save this post." };
+    return { ok: true, warn: out.warn || "", post: await studioPost(this.env, out.id) };
+  }
+  async get(id) {
+    const n = Number(id);
+    if (!Number.isSafeInteger(n) || n < 1) return null;
+    return await studioPost(this.env, n);
+  }
+};
+__name(StudioBlog, "StudioBlog");
 export {
+  StudioBlog,
   worker_default as default
 };
