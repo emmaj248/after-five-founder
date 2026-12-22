@@ -4,7 +4,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 // worker.js
 import { siteHeader, siteFollow, siteFooter, siteSocials, SOCIAL_URLS, TWITTER_HANDLE } from "./chrome.js";
 import "./public/assets/md.js";
-import { TOOLS, REGIONS, toolBySlug } from "./tools.js";
+import { TOOLS, REGIONS, toolBySlug, AI_LIMITS } from "./tools.js";
 import { WorkerEntrypoint } from "cloudflare:workers";
 var FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&family=Bodoni+Moda:ital,opsz,wght@1,6..96,500;1,6..96,600;1,6..96,700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css">`;
 var CSS = `
@@ -151,13 +151,14 @@ img{max-width:100%;display:block}a{color:inherit;text-decoration:none}
 /* software stack calculator */
 .st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:1.4rem;align-items:start;padding-bottom:3rem}
 .st-panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:1.2rem;container-type:inline-size;min-width:0}
-.st-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1.65fr) minmax(0,.85fr) minmax(0,.9fr) minmax(0,.55fr) 36px;gap:.6rem;align-items:end;padding:.7rem 0;border-bottom:1px solid #F0E8DC}
+.st-row{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.7rem .6rem;align-items:end;padding:1.1rem 0;border-bottom:1px solid #E6DCCD}.st-row:first-child{padding-top:.2rem}
+.st-product,.st-plan{grid-column:span 4;padding-right:0}.st-bill{grid-column:span 3}.st-group{grid-column:1/span 4;order:1}.st-seats,.st-used,.st-need,.st-price{order:2}.st-seats,.st-used{grid-column:span 3}.st-need{grid-column:span 4}.st-price{grid-column:span 2;min-width:0}
+.st-hint,.st-miss{grid-column:1/-1;order:3;margin:0;font-size:.82rem;color:var(--muted)}.st-hint:empty{display:none}.st-hint a{color:var(--gold-ink);text-decoration:underline}.st-miss{color:#A3123F;font-weight:600}
 .st-f span:first-child{display:block;font-size:.64rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
-.st-row:not(:first-child) .st-f>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .st-f input,.st-f select{width:100%;font:inherit;font-size:.95rem;color:var(--ink);border:1.5px solid #E0D3BF;border-radius:10px;padding:.55rem .6rem;background:#fff;min-height:42px}
 .st-f input:focus,.st-f select:focus{outline:none;border-color:var(--gold-ink);box-shadow:0 0 0 3px rgba(122,92,46,.14)}
 .st-in{position:relative;display:block}.st-in i{position:absolute;left:.6rem;top:50%;transform:translateY(-50%);font-style:normal;color:var(--muted);font-size:.9rem}.st-in input{padding-left:1.4rem}
-.st-del{width:36px;height:42px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:1.4rem;cursor:pointer}.st-del:hover{background:var(--cream);color:#A3123F}
+.st-del{grid-column:12;justify-self:end;width:36px;height:42px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:1.4rem;cursor:pointer}.st-del:hover{background:var(--cream);color:#A3123F}
 .st-acts{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:1rem}
 .st-acts .link{background:none;border:0;font:inherit;font-weight:700;font-size:.88rem;color:var(--gold-ink);cursor:pointer;padding:.4rem}
 .st-note{font-size:.85rem;color:var(--muted);min-height:1.2em;margin:.6rem 0 0}
@@ -170,8 +171,29 @@ img{max-width:100%;display:block}a{color:inherit;text-decoration:none}
 .st-empty{font-size:.9rem;color:#BFB2A0;margin:0}
 .st-ov{background:#F2ECE1;color:var(--ink);border-radius:14px;padding:.9rem 1rem;font-size:.9rem}.st-ov p{margin:.35rem 0 0}.st-ov-h{margin:0!important;font-size:.66rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-ink)}
 .st-priv{font-size:.8rem;color:#BFB2A0;margin:0}
-@media(max-width:1120px){.st{grid-template-columns:1fr}.st-out{position:static;order:-1}}
-@container (max-width:620px){.st-row{grid-template-columns:1fr 1fr;padding:1rem 0;position:relative}.st-name,.st-group{grid-column:1/-1}.st-row .st-f>span:first-child{position:static!important;width:auto!important;height:auto!important;clip:auto!important}.st-del{position:absolute;top:.6rem;right:0}.st-name{padding-right:40px}}
+@media(max-width:1120px){.st{grid-template-columns:minmax(0,1fr)}.st-main{display:contents!important}.st-form{order:-2}.st-out{position:static;order:-1}.st-sticky:not([hidden]){display:block;position:sticky;bottom:0;z-index:5;margin:0 -.4rem;padding:.8rem 1rem;border-radius:14px 14px 0 0;background:#302A25;color:#fff;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}}
+body:has(#stackCalc){overflow-x:clip}/* hidden would stop the totals from sticking */
+.st-sticky{display:none}.st-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.st-top{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}.st-top .link{background:none;border:0;font:inherit;font-weight:700;font-size:.9rem;color:var(--gold-ink);cursor:pointer;padding:.4rem;white-space:nowrap}
+.st-quick{display:flex;flex-wrap:wrap;gap:.45rem;margin:.2rem 0 1rem}.st-quick button{font:inherit;font-size:.88rem;min-height:38px;padding:.35rem .8rem;border:1.5px solid #E0D3BF;border-radius:100px;background:#fff;color:var(--ink);cursor:pointer}.st-quick button:hover{border-color:var(--gold-ink);background:#FBF6EC}
+.st-eg{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;justify-content:space-between;background:#F2ECE1;border-radius:14px;padding:.9rem 1rem;margin:.2rem 0 1rem}.st-eg[hidden]{display:none}.st-eg p{margin:0;flex:1 1 260px;font-size:.92rem}
+.st-renews{grid-column:span 4;order:2}.st-out .save p{margin:.4rem 0 0;font-size:.86rem;color:#3A2E18}.st-out .save p:empty{display:none}.st-when{color:var(--gold-ink)!important;font-weight:600}
+.st-mean{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem;margin:.6rem 0 .8rem}.st-mean div{background:#FBF6EC;border-radius:14px;padding:.8rem 1rem}.st-mean span{display:block;font-size:.84rem;color:#5a534b}.st-mean b{font-size:1.45rem;font-weight:600;font-variant-numeric:tabular-nums}
+.st-ask{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between;margin-top:1rem;font-size:.95rem}.st-ask>span:first-child{flex:1 1 260px}.st-ask input,.st-ask select{font:inherit;color:var(--ink);border:1.5px solid #E0D3BF;border-radius:10px;padding:.55rem .6rem;background:#fff;min-height:42px;width:170px}.st-ask .st-in input{padding-left:1.4rem}.st-ask input:focus,.st-ask select:focus{outline:none;border-color:var(--gold-ink);box-shadow:0 0 0 3px rgba(122,92,46,.14)}
+.st-jobs{margin:.8rem 0 0;font-size:1.15rem;font-weight:600}.st-jobs:empty{display:none}
+.st-dates{list-style:none;margin:.4rem 0;padding:0}.st-dates li{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.7rem 0;border-bottom:1px solid #E6DCCD;font-size:.95rem}.st-dates small{display:block;color:var(--muted)}.st-dates .late{color:#A3123F;font-weight:600}
+.st-next{background:#302A25;color:#F2ECE1;border-radius:24px;padding:clamp(1.5rem,4vw,2.8rem);margin-bottom:3rem}.st-next .eyebrow{color:#D9BF8F}.st-next h2{color:#fff;font-size:clamp(1.6rem,3vw,2.3rem);margin:.6rem 0 .8rem;max-width:22ch}.st-next p{max-width:64ch;margin:0}.st-next ul{margin:1rem 0 .4rem;padding-left:1.2rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:.4rem 2rem;max-width:760px}.st-next .btn-gold{background:#D9BF8F;color:#1A1512}.st-sample{color:#F2ECE1;text-decoration:underline;font-weight:600;padding:.4rem}.st-next .st-fine{font-size:.86rem;color:#CDBFAB;margin-top:1rem}
+.st-out .big small{font-size:1rem;font-weight:500;color:#CDB78F;letter-spacing:0}.st-out .save{padding:.9rem 1rem;border-radius:14px;background:#D9BF8F;color:var(--ink)}.st-out .save .k{color:#4A3A1E}.st-out .save .v{font-size:1.7rem;font-weight:600;line-height:1.1;margin-top:.2rem;font-variant-numeric:tabular-nums}
+.st-main{display:flex;flex-direction:column;gap:1.4rem;min-width:0}.st-panel h2{font-family:'Jost',system-ui,sans-serif;font-size:1.3rem;font-weight:600;margin:0 0 .4rem}.st-panel h3{font-size:1.02rem;margin:1.4rem 0 .3rem}
+.st-quiet{margin:0 0 .6rem;font-size:.92rem;color:#5a534b}.st-rec{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:.8rem;align-items:start;padding:.9rem 1rem;margin-top:.6rem;border:1.5px solid #E0D3BF;border-radius:14px;cursor:pointer}.st-rec.on{border-color:var(--gold-ink);background:#FBF6EC}.st-rec input{width:20px;height:20px;margin:.1rem 0 0;accent-color:#7A5C2E}.st-rec b{display:block;font-size:1rem;line-height:1.3}.st-rec span small{display:block;margin-top:.2rem;font-size:.86rem;color:#5a534b}.st-rec em{font-family:inherit;font-style:normal;font-weight:600;font-size:1.1rem;text-align:right;font-variant-numeric:tabular-nums}.st-rec em small{display:block;font-size:.74rem;font-weight:400;color:var(--muted)}
+.st-rec:focus-within{box-shadow:0 0 0 3px rgba(122,92,46,.25)}.st-list{margin:0;padding-left:1.1rem;font-size:.92rem}.st-list li{margin:.4rem 0}.st-list a{color:var(--gold-ink);text-decoration:underline}
+@container (max-width:620px){.st-row{grid-template-columns:1fr 1fr}.st-row>*{grid-column:auto;order:0}.st-row>.st-product,.st-row>.st-plan,.st-row>.st-group,.st-row>.st-need,.st-row>.st-renews,.st-row>.st-hint,.st-row>.st-miss{grid-column:1/-1}.st-row>.st-product{padding-right:44px}.st-row>.st-seats,.st-row>.st-used{order:1}.st-row>.st-need,.st-row>.st-renews{order:2}.st-row>.st-hint,.st-row>.st-miss{order:3}.st-del{position:absolute;top:1.6rem;right:0}}
+/* AI tools: free use and resets */
+.ai{padding:2.6rem 0 3rem;border-top:1px solid var(--line)}.ai h2{font-size:clamp(1.7rem,3.2vw,2.4rem);margin:.6rem 0 0;max-width:24ch}.ai>.wrap>p{max-width:62ch;color:#4a433b}
+.ai h3{font-family:'Jost',system-ui,sans-serif;font-size:1.25rem;font-weight:600;margin:2rem 0 .6rem}.ai ol{padding-left:1.25rem;max-width:70ch}.ai ol li{margin:.7rem 0}
+.ai-words{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1.1rem 2rem;margin:.8rem 0 0}.ai-words dt{font-weight:700;font-size:1.05rem}.ai-words dd{margin:.2rem 0 0;font-size:.97rem;color:#4a433b}
+.ai-day{background:#F2ECE1;border-radius:18px;padding:1.3rem;margin-top:1.8rem}.ai-day h4{margin:0;font-size:1.15rem}.ai-day p{margin:.3rem 0 0;font-size:.9rem;color:#5a534b}.ai .ai-day ol{list-style:none;margin:1rem 0 0;padding:0;max-width:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem 1.6rem}.ai .ai-day li{margin:0;border-top:3px solid #D9BF8F;padding-top:.6rem}.ai-day li b{display:block}.ai-day li span{font-size:.95rem}
+.ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1rem}.ai-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.3rem}.ai-card h4{margin:0 0 .6rem;font-size:1.15rem}.ai-card dl{margin:0}.ai-card dt{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-ink);margin-top:.8rem}.ai-card dd{margin:.15rem 0 0;font-size:.95rem;color:#2b2620}.ai-card p{margin:.9rem 0 0;font-size:.82rem;color:var(--muted)}.ai-card a{color:var(--gold-ink);text-decoration:underline}
 `;
 function esc(s) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -363,7 +385,7 @@ __name(regionTable, "regionTable");
 function toolPage(t) {
   const li = (a) => a.map((x) => `<li>${esc(x)}</li>`).join("");
   const others = TOOLS.filter((x) => x.slug !== t.slug);
-  const app = t.standalone ? stackCalculatorHtml() : "";
+  const app = t.standalone ? stackCalculatorHtml() + assessmentHtml() + aiLimitsHtml() : "";
   const body = `<header class="t-hero"><div class="wrap">
       <a class="back" href="/tools" style="display:block;width:max-content;margin-bottom:1.2rem;color:var(--gold-ink);font-weight:700;font-size:.9rem">&larr; All tools</a>
       <span class="mono eyebrow">${esc(t.title)}</span>
@@ -389,26 +411,76 @@ function toolPage(t) {
     { "@context": "https://schema.org", "@type": "WebApplication", name: t.title, url: SITE + toolHref(t), description: t.description, applicationCategory: "BusinessApplication", operatingSystem: "Any (runs in your browser)", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, publisher: PUBLISHER },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Tools", item: SITE + "/tools" }, { "@type": "ListItem", position: 2, name: t.name, item: SITE + toolHref(t) }] }
   ]);
-  return htmlResp(layout({ title: t.title + " — After Five Founder", desc: t.description, body: body + (t.standalone ? '<script src="/assets/stack.js" defer></script>' : ""), active: "resources", canonical: SITE + toolHref(t), head: ld }));
+  return htmlResp(layout({ title: t.title + " — After Five Founder", desc: t.description, body: body + (t.standalone ? '<script type="module" src="/assets/stack.js"></script>' : ""), active: "resources", canonical: SITE + toolHref(t), head: ld }));
 }
 __name(toolPage, "toolPage");
 function stackCalculatorHtml() {
   return `<section class="wrap" id="calculator" aria-label="Software stack calculator"><div class="st" id="stackCalc">
-      <div class="st-panel">
-        <div id="stRows"></div>
-        <div class="st-acts"><button type="button" class="btn btn-dark" id="stAdd">+ Add a tool</button><button type="button" class="btn btn-line" id="stExport">Export to Excel</button><button type="button" class="link" id="stClear">Clear all</button></div>
-        <p class="st-note" id="stNote" role="status"></p>
+      <div class="st-main">
+        <div class="st-panel st-form">
+          <div class="st-top"><h2>What you pay for</h2><button type="button" class="link" id="stTry">See an example</button></div>
+          <div class="st-eg" id="stExample" hidden><p><b>This is a made-up business.</b> Change anything to see how it works. Your own list is safe.</p><button type="button" class="btn btn-dark" id="stBack">Back to my list</button></div>
+          <p class="st-quiet">Tap the ones you pay for, or choose from the full list. Add your plan and seats, and we fill in the list price. Prices are US dollars before tax.</p>
+          <div class="st-quick" id="stQuick" role="group" aria-label="Quick add"></div>
+          <div id="stRows"></div>
+          <div class="st-acts"><button type="button" class="btn btn-dark" id="stAdd">+ Add a tool</button><button type="button" class="link" id="stClear">Clear all</button></div>
+        </div>
+        <div class="st-panel"><h2>Where you could save</h2><div id="stRecs"></div></div>
+        <div class="st-panel"><h2>What it adds up to</h2>
+          <div class="st-mean"><div><span>Every day</span><b id="stDay">$0.00</b></div><div><span>Five years, as you are now</span><b id="stFive">$0</b></div><div><span>Five years, after your changes</span><b id="stFiveAfter">$0</b></div></div>
+          <p class="st-quiet">Five years is simply today&rsquo;s cost times five, if nothing changed.</p>
+          <label class="st-ask"><span>What do you keep from a typical job or sale, after its costs?</span><span class="st-in"><i>$</i><input id="stKeep" type="number" inputmode="decimal" min="0" step="1" placeholder="150"></span></label>
+          <p class="st-jobs" id="stJobs" role="status"></p>
+        </div>
+        <div class="st-panel"><h2>Decide before you renew</h2><div id="stRenewals"></div>
+          <label class="st-ask"><span>How early do you want to decide? Check your contract, because some ask for notice.</span><select id="stNotice"><option value="14">2 weeks before</option><option value="30">30 days before</option><option value="60">60 days before</option><option value="90">90 days before</option></select></label>
+        </div>
+        <div class="st-panel st-take"><h2>Take your plan with you</h2>
+          <p class="st-quiet">The Excel workbook has your action plan, every subscription, renewal dates and totals that update as you change it. The calendar file reminds you before each renewal, and to check this list again in six months.</p>
+          <div class="st-acts"><button type="button" class="btn btn-dark" id="stExport">Download for Excel</button><button type="button" class="btn btn-line" id="stCal">Add calendar reminders</button></div>
+          <p class="st-note" id="stNote" role="status"></p>
+        </div>
       </div>
-      <aside class="st-out" aria-live="polite">
-        <div><div class="k">You spend each month</div><div class="big" id="stMonthly">$0.00</div></div>
-        <div class="st-figs"><div><div class="k">Per year</div><div class="v" id="stAnnual">$0</div></div><div><div class="k">Tools</div><div class="v" id="stCount">0</div></div></div>
+      <aside class="st-out" aria-label="Your totals">
+        <div><div class="k">You spend now</div><div class="big"><span id="stNow">$0</span> <small>a year</small></div></div>
+        <div><div class="k">After the changes you tick</div><div class="big"><span id="stAfter">$0</span> <small>a year</small></div></div>
+        <div class="save"><div class="k">You&rsquo;d save</div><div class="v"><span id="stSave">$0</span> a year</div><p id="stStarts"></p></div>
+        <div class="st-figs"><div><div class="k">Now, per month</div><div class="v" id="stMonthly">$0.00</div></div><div><div class="k">Tools counted</div><div class="v" id="stCount">0</div></div></div>
+        <p class="st-empty" id="stWaiting" hidden></p>
         <div><div class="k">By what it&rsquo;s for</div><div id="stGroups"></div></div>
         <div class="st-ov" id="stOverlap" hidden></div>
         <p class="st-priv">Saved in this browser only. Nothing you type is sent anywhere.</p>
       </aside>
-    </div></section>`;
+      <p class="st-say" id="stSay" role="status"></p>
+    </div><div class="st-sticky" id="stBar" aria-hidden="true" hidden></div><noscript><p>The calculator needs JavaScript turned on.</p></noscript></section>`;
 }
 __name(stackCalculatorHtml, "stackCalculatorHtml");
+function assessmentHtml() {
+  const url = "https://minnowbyteit.com/automation-assessment/";
+  return `<section class="wrap" aria-labelledby="nextStep"><div class="st-next">
+      <span class="mono eyebrow">The next step</span>
+      <h2 class="serif" id="nextStep">Subscriptions sorted. What about the work around them?</h2>
+      <p>This calculator looks at what you pay for software. It can&rsquo;t see the hours that go into quotes, chasing payments and copying things from one tool to another. The <b>Automation and AI Assessment</b> does. You answer plain questions about your week, and get a report written for your business:</p>
+      <ul><li>Your top three changes, in order</li><li>What to automate, and where AI helps or doesn&rsquo;t</li><li>Options with costs, payback and sources</li><li>One small test to run first, then a 90-day plan</li></ul>
+      <div class="st-acts"><a class="btn btn-gold" href="${url}" target="_blank" rel="noopener">See the assessment</a><a class="st-sample" href="${url}sample/" target="_blank" rel="noopener">Read a sample report</a></div>
+      <p class="st-fine">It&rsquo;s a separate paid report for US businesses from Minnow Byte IT, Emma&rsquo;s own company. Your list stays here and isn&rsquo;t passed on.</p>
+    </div></section>`;
+}
+__name(assessmentHtml, "assessmentHtml");
+function aiLimitsHtml() {
+  const card = (a) => `<div class="ai-card"><h4>${esc(a.name)}</h4><dl>${a.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl><p>From ${a.sources.map(([label, url]) => `<a href="${escAttr(url)}" target="_blank" rel="noopener">${esc(label)}</a>`).join(", ")}</p></div>`;
+  return `<section class="ai" id="ai-limits"><div class="wrap">
+      <span class="mono eyebrow" style="color:var(--gold-ink)">AI tools</span>
+      <h2 class="serif">Get everything out of the free plan first.</h2>
+      <p>AI tools don&rsquo;t run out for good. Most give you an allowance that fills back up on a timer. Learn the timer and you may not need a bigger plan.</p>
+      <h3>New to this? The words in plain English</h3><dl class="ai-words">${AI_LIMITS.words.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+      <div class="ai-day"><h4>${esc(AI_LIMITS.example.title)}</h4><p>${esc(AI_LIMITS.example.note)}</p><ol>${AI_LIMITS.example.steps.map(([k, v]) => `<li><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join("")}</ol></div>
+      <h3>How to make it last</h3><ol>${AI_LIMITS.tips.map(([k, v]) => `<li><b>${esc(k)}</b> ${esc(v)}</li>`).join("")}</ol>
+      <h3>When each one fills back up</h3><div class="ai-grid">${AI_LIMITS.tools.map(card).join("")}</div>
+      <p style="font-size:.88rem;color:var(--muted);margin-top:1.2rem">Checked ${esc(AI_LIMITS.checked)}. AI companies change these limits often and without much notice, so trust what your own account shows.</p>
+    </div></section>`;
+}
+__name(aiLimitsHtml, "aiLimitsHtml");
 async function sitemap(env) {
   let posts = [];
   try { posts = await publishedPosts(env); } catch (e) {}

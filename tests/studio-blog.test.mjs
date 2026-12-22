@@ -1,9 +1,11 @@
-// Run with: node --import ./tests/register.mjs --test tests/*.test.mjs
 // Checks the private entry point Studio uses to save and publish blog posts.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { StudioBlog } from "../worker.js";
+import { register } from "node:module";
+// worker.js imports "cloudflare:workers"; point it at a small stand-in before loading it.
+register("./cf-loader.mjs", import.meta.url);
+const { StudioBlog } = await import("../worker.js");
 
 // A small D1 look-alike over in-memory SQLite: prepare().bind().first()/all()/run().
 function d1() {
