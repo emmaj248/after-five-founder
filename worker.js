@@ -4,7 +4,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 // worker.js
 import { siteHeader, siteFollow, siteFooter, siteSocials, SOCIAL_URLS, TWITTER_HANDLE } from "./chrome.js";
 import "./public/assets/md.js";
-import { TOOLS, REGIONS, toolBySlug } from "./tools.js";
+import { TOOLS, REGIONS, toolBySlug, AI_LIMITS } from "./tools.js";
 var FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&family=Bodoni+Moda:ital,opsz,wght@1,6..96,500;1,6..96,600;1,6..96,700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css">`;
 var CSS = `
 :root{--gold:#B0894E;--gold-ink:#7A5C2E;--muted:#6B625A;--ink:#1A1512;--warm:#FAF8F4;--blush:#EDE6D9;--cream:#F2ECE1;--line:#EADFD2;--r:22px}
@@ -150,13 +150,14 @@ img{max-width:100%;display:block}a{color:inherit;text-decoration:none}
 /* software stack calculator */
 .st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:1.4rem;align-items:start;padding-bottom:3rem}
 .st-panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:1.2rem;container-type:inline-size;min-width:0}
-.st-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1.65fr) minmax(0,.85fr) minmax(0,.9fr) minmax(0,.55fr) 36px;gap:.6rem;align-items:end;padding:.7rem 0;border-bottom:1px solid #F0E8DC}
+.st-row{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.7rem .6rem;align-items:end;padding:1.1rem 0;border-bottom:1px solid #E6DCCD}.st-row:first-child{padding-top:.2rem}
+.st-product{grid-column:span 5;padding-right:0}.st-plan{grid-column:span 4}.st-bill{grid-column:span 2}.st-group{grid-column:1/span 5;order:1}.st-seats,.st-used,.st-need,.st-price{order:2}.st-seats,.st-used{grid-column:span 3}.st-need{grid-column:span 4}.st-price{grid-column:span 2;min-width:0}
+.st-hint,.st-miss{grid-column:1/-1;order:3;margin:0;font-size:.82rem;color:var(--muted)}.st-hint:empty{display:none}.st-hint a{color:var(--gold-ink);text-decoration:underline}.st-miss{color:#A3123F;font-weight:600}
 .st-f span:first-child{display:block;font-size:.64rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
-.st-row:not(:first-child) .st-f>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .st-f input,.st-f select{width:100%;font:inherit;font-size:.95rem;color:var(--ink);border:1.5px solid #E0D3BF;border-radius:10px;padding:.55rem .6rem;background:#fff;min-height:42px}
 .st-f input:focus,.st-f select:focus{outline:none;border-color:var(--gold-ink);box-shadow:0 0 0 3px rgba(122,92,46,.14)}
 .st-in{position:relative;display:block}.st-in i{position:absolute;left:.6rem;top:50%;transform:translateY(-50%);font-style:normal;color:var(--muted);font-size:.9rem}.st-in input{padding-left:1.4rem}
-.st-del{width:36px;height:42px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:1.4rem;cursor:pointer}.st-del:hover{background:var(--cream);color:#A3123F}
+.st-del{grid-column:12;justify-self:end;width:36px;height:42px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:1.4rem;cursor:pointer}.st-del:hover{background:var(--cream);color:#A3123F}
 .st-acts{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:1rem}
 .st-acts .link{background:none;border:0;font:inherit;font-weight:700;font-size:.88rem;color:var(--gold-ink);cursor:pointer;padding:.4rem}
 .st-note{font-size:.85rem;color:var(--muted);min-height:1.2em;margin:.6rem 0 0}
@@ -169,8 +170,16 @@ img{max-width:100%;display:block}a{color:inherit;text-decoration:none}
 .st-empty{font-size:.9rem;color:#BFB2A0;margin:0}
 .st-ov{background:#F2ECE1;color:var(--ink);border-radius:14px;padding:.9rem 1rem;font-size:.9rem}.st-ov p{margin:.35rem 0 0}.st-ov-h{margin:0!important;font-size:.66rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-ink)}
 .st-priv{font-size:.8rem;color:#BFB2A0;margin:0}
-@media(max-width:1120px){.st{grid-template-columns:1fr}.st-out{position:static;order:-1}}
-@container (max-width:620px){.st-row{grid-template-columns:1fr 1fr;padding:1rem 0;position:relative}.st-name,.st-group{grid-column:1/-1}.st-row .st-f>span:first-child{position:static!important;width:auto!important;height:auto!important;clip:auto!important}.st-del{position:absolute;top:.6rem;right:0}.st-name{padding-right:40px}}
+@media(max-width:1120px){.st{grid-template-columns:1fr}.st-out{position:static}}
+.st-out .big small{font-size:1rem;font-weight:500;color:#CDB78F;letter-spacing:0}.st-out .save{padding:.9rem 1rem;border-radius:14px;background:#D9BF8F;color:var(--ink)}.st-out .save .k{color:#4A3A1E}.st-out .save .v{font-size:1.7rem;font-weight:600;line-height:1.1;margin-top:.2rem;font-variant-numeric:tabular-nums}
+.st-main{display:flex;flex-direction:column;gap:1.4rem;min-width:0}.st-panel h2{font-family:'Jost',system-ui,sans-serif;font-size:1.3rem;font-weight:600;margin:0 0 .4rem}.st-panel h3{font-size:1.02rem;margin:1.4rem 0 .3rem}
+.st-quiet{margin:0 0 .6rem;font-size:.92rem;color:#5a534b}.st-rec{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:.8rem;align-items:start;padding:.9rem 1rem;margin-top:.6rem;border:1.5px solid #E0D3BF;border-radius:14px;cursor:pointer}.st-rec.on{border-color:var(--gold-ink);background:#FBF6EC}.st-rec input{width:20px;height:20px;margin:.1rem 0 0;accent-color:#7A5C2E}.st-rec b{display:block;font-size:1rem;line-height:1.3}.st-rec span small{display:block;margin-top:.2rem;font-size:.86rem;color:#5a534b}.st-rec em{font-family:inherit;font-style:normal;font-weight:600;font-size:1.1rem;text-align:right;font-variant-numeric:tabular-nums}.st-rec em small{display:block;font-size:.74rem;font-weight:400;color:var(--muted)}
+.st-rec:focus-within{box-shadow:0 0 0 3px rgba(122,92,46,.25)}.st-rivals{margin:0;padding-left:1.1rem;font-size:.92rem}.st-rivals li{margin:.4rem 0}.st-rivals a{color:var(--gold-ink);text-decoration:underline}
+@container (max-width:620px){.st-row{grid-template-columns:1fr 1fr}.st-row>*{grid-column:auto;order:0}.st-row>.st-product,.st-row>.st-plan,.st-row>.st-group,.st-row>.st-need,.st-row>.st-hint,.st-row>.st-miss{grid-column:1/-1}.st-row>.st-product{padding-right:44px}.st-del{position:absolute;top:1.6rem;right:0}}
+/* AI tools: free use and resets */
+.ai{padding:2.6rem 0 3rem;border-top:1px solid var(--line)}.ai h2{font-size:clamp(1.7rem,3.2vw,2.4rem);margin:.6rem 0 0;max-width:24ch}.ai>.wrap>p{max-width:62ch;color:#4a433b}
+.ai h3{font-family:'Jost',system-ui,sans-serif;font-size:1.25rem;font-weight:600;margin:2rem 0 .6rem}.ai ol{padding-left:1.25rem;max-width:70ch}.ai ol li{margin:.7rem 0}
+.ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1rem}.ai-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.3rem}.ai-card h4{margin:0 0 .6rem;font-size:1.15rem}.ai-card dl{margin:0}.ai-card dt{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-ink);margin-top:.8rem}.ai-card dd{margin:.15rem 0 0;font-size:.95rem;color:#2b2620}.ai-card p{margin:.9rem 0 0;font-size:.82rem;color:var(--muted)}.ai-card a{color:var(--gold-ink);text-decoration:underline}
 `;
 function esc(s) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -362,7 +371,7 @@ __name(regionTable, "regionTable");
 function toolPage(t) {
   const li = (a) => a.map((x) => `<li>${esc(x)}</li>`).join("");
   const others = TOOLS.filter((x) => x.slug !== t.slug);
-  const app = t.standalone ? stackCalculatorHtml() : "";
+  const app = t.standalone ? stackCalculatorHtml() + aiLimitsHtml() : "";
   const body = `<header class="t-hero"><div class="wrap">
       <a class="back" href="/tools" style="display:block;width:max-content;margin-bottom:1.2rem;color:var(--gold-ink);font-weight:700;font-size:.9rem">&larr; All tools</a>
       <span class="mono eyebrow">${esc(t.title)}</span>
@@ -388,26 +397,46 @@ function toolPage(t) {
     { "@context": "https://schema.org", "@type": "WebApplication", name: t.title, url: SITE + toolHref(t), description: t.description, applicationCategory: "BusinessApplication", operatingSystem: "Any (runs in your browser)", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, publisher: PUBLISHER },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Tools", item: SITE + "/tools" }, { "@type": "ListItem", position: 2, name: t.name, item: SITE + toolHref(t) }] }
   ]);
-  return htmlResp(layout({ title: t.title + " — After Five Founder", desc: t.description, body: body + (t.standalone ? '<script src="/assets/stack.js" defer></script>' : ""), active: "resources", canonical: SITE + toolHref(t), head: ld }));
+  return htmlResp(layout({ title: t.title + " — After Five Founder", desc: t.description, body: body + (t.standalone ? '<script type="module" src="/assets/stack.js"></script>' : ""), active: "resources", canonical: SITE + toolHref(t), head: ld }));
 }
 __name(toolPage, "toolPage");
 function stackCalculatorHtml() {
   return `<section class="wrap" id="calculator" aria-label="Software stack calculator"><div class="st" id="stackCalc">
-      <div class="st-panel">
-        <div id="stRows"></div>
-        <div class="st-acts"><button type="button" class="btn btn-dark" id="stAdd">+ Add a tool</button><button type="button" class="btn btn-line" id="stExport">Export to Excel</button><button type="button" class="link" id="stClear">Clear all</button></div>
-        <p class="st-note" id="stNote" role="status"></p>
+      <div class="st-main">
+        <div class="st-panel">
+          <h2>What you pay for</h2>
+          <p class="st-quiet">Choose each product and plan, then add how many seats you have. We fill in the list price for you. Prices are US dollars before tax.</p>
+          <div id="stRows"></div>
+          <div class="st-acts"><button type="button" class="btn btn-dark" id="stAdd">+ Add a tool</button><button type="button" class="btn btn-line" id="stExport">Export to Excel</button><button type="button" class="link" id="stClear">Clear all</button></div>
+          <p class="st-note" id="stNote" role="status"></p>
+        </div>
+        <div class="st-panel"><h2>Where you could save</h2><div id="stRecs"></div></div>
       </div>
       <aside class="st-out" aria-live="polite">
-        <div><div class="k">You spend each month</div><div class="big" id="stMonthly">$0.00</div></div>
-        <div class="st-figs"><div><div class="k">Per year</div><div class="v" id="stAnnual">$0</div></div><div><div class="k">Tools</div><div class="v" id="stCount">0</div></div></div>
+        <div><div class="k">You spend now</div><div class="big"><span id="stNow">$0</span> <small>a year</small></div></div>
+        <div><div class="k">After the changes you tick</div><div class="big"><span id="stAfter">$0</span> <small>a year</small></div></div>
+        <div class="save"><div class="k">You&rsquo;d save</div><div class="v"><span id="stSave">$0</span> a year</div></div>
+        <div class="st-figs"><div><div class="k">Now, per month</div><div class="v" id="stMonthly">$0.00</div></div><div><div class="k">Tools counted</div><div class="v" id="stCount">0</div></div></div>
+        <p class="st-empty" id="stWaiting" hidden></p>
         <div><div class="k">By what it&rsquo;s for</div><div id="stGroups"></div></div>
         <div class="st-ov" id="stOverlap" hidden></div>
         <p class="st-priv">Saved in this browser only. Nothing you type is sent anywhere.</p>
       </aside>
-    </div></section>`;
+    </div><noscript><p>The calculator needs JavaScript turned on.</p></noscript></section>`;
 }
 __name(stackCalculatorHtml, "stackCalculatorHtml");
+function aiLimitsHtml() {
+  const card = (a) => `<div class="ai-card"><h4>${esc(a.name)}</h4><dl>${a.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl><p>From ${a.sources.map(([label, url]) => `<a href="${escAttr(url)}" target="_blank" rel="noopener">${esc(label)}</a>`).join(", ")}</p></div>`;
+  return `<section class="ai" id="ai-limits"><div class="wrap">
+      <span class="mono eyebrow" style="color:var(--gold-ink)">AI tools</span>
+      <h2 class="serif">Get everything out of the free plan first.</h2>
+      <p>AI tools don&rsquo;t run out for good. Most give you an allowance that fills back up on a timer. Learn the timer and you may not need a bigger plan.</p>
+      <h3>How to make it last</h3><ol>${AI_LIMITS.tips.map(([k, v]) => `<li><b>${esc(k)}</b> ${esc(v)}</li>`).join("")}</ol>
+      <h3>When each one fills back up</h3><div class="ai-grid">${AI_LIMITS.tools.map(card).join("")}</div>
+      <p style="font-size:.88rem;color:var(--muted);margin-top:1.2rem">Checked ${esc(AI_LIMITS.checked)}. AI companies change these limits often and without much notice, so trust what your own account shows.</p>
+    </div></section>`;
+}
+__name(aiLimitsHtml, "aiLimitsHtml");
 async function sitemap(env) {
   let posts = [];
   try { posts = await publishedPosts(env); } catch (e) {}

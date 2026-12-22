@@ -1,7 +1,7 @@
 // The After Five Toolkit: one entry per calculator.
 // The Worker uses this to render /tools and /tools/<slug>. The calculators themselves
 // live in public/costing-suite.html (the six costing tools) and public/assets/stack.js
-// (Software Stack). If a formula changes there, update "how" here too.
+// (Software Stack, with its rules in stack-engine.js and prices in stack-catalogue.js). If a formula changes there, update "how" here too.
 //
 // Regions: every tool except New employee is currency-neutral. New employee ships with
 // New Zealand defaults only. Other regions stay "not yet available" until their payroll
@@ -105,15 +105,35 @@ export const TOOLS = [
     name: "Software Stack",
     question: "What am I really paying for software?",
     title: "Software stack cost calculator",
-    description: "List every subscription, group it by what it does, and see your monthly and annual total, plus where you might be paying twice for the same job.",
-    helps: "Spotting subscriptions you've forgotten about and tools that overlap.",
-    needs: ["Each app or subscription you pay for", "What it's for (accounting, email, design…)", "Its price and whether you pay monthly or yearly", "How many seats, if it charges per person"],
-    how: ["Monthly cost of a tool = price × seats, divided by 12 if billed yearly.", "Monthly total = the sum of every tool. Annual total = monthly × 12.", "Tools are grouped by the job you said they do.", "Two or more tools in the same group are flagged as a possible overlap, for you to check."],
-    includes: ["Every subscription you enter", "Per-seat pricing"],
-    excludes: ["Free plans (add them at $0 if you want to see them grouped)", "Usage-based charges that change every month", "Taxes and currency conversion"],
-    limits: "An overlap flag only means two tools share a job. Sometimes that's on purpose. It's a prompt to check, not a recommendation to cancel.",
+    description: "Pick the products and plans you pay for, add your seats, and see what you spend a year, what you could cut, and what you'd spend after.",
+    helps: "Finding unused seats, plans that are bigger than you need, tools that overlap, and the few times moving up a plan costs less.",
+    needs: ["Each app or subscription you pay for, and which plan you're on", "How many seats you pay for, and how many people really use it", "Your bill, if you pay something different from the list price", "For anything not listed: its name, price and seats"],
+    how: ["Your yearly spend = the list price for your plan and seats, or your own bill if you type it in.", "Suggestions are worked out in order: tools you hardly use, unused seats, a better plan, then yearly billing. Each one is worked out on what's left after the one before, so nothing is counted twice.", "Your spend after = your spend now, less the suggestions you tick.", "We tick a suggestion for you only when your answers support it. The rest are there for you to decide."],
+    includes: ["Published US prices for the most common small business tools, with the date we checked each one", "Per-seat, per-location and flat prices, and paying for extra people", "Any other subscription you type in"],
+    excludes: ["New-customer discounts, because they run out", "Usage charges, add-ons, card fees and tax", "The time and cost of moving to a different tool"],
+    limits: "Prices change. We stop using a price if we haven't checked it in 90 days, and you can always type in your own. Compare the features before you move to a lower plan.",
     standalone: true
   }
 ];
+
+// The AI tools section on the Software Stack page. Every fact comes from the company's own help
+// pages, listed in `sources`. Re-check them all when you change `checked`.
+export const AI_LIMITS = {
+  checked: "December 22, 2026",
+  tips: [
+    ["Start free and keep count.", "Use the free plan for two weeks and note each time you hit a limit. If it only happens now and then, waiting is cheaper than paying."],
+    ["Know when your clock starts.", "Claude's five hours start with your first message. Send one a few hours before your busiest stretch, and your allowance can fill back up partway through it."],
+    ["Do big jobs before your weekly reset.", "Paid Claude plans have a weekly limit that resets on the same day and time each week. Look yours up, then use what's left before it refills."],
+    ["Make each message count.", "Put related questions in one message and start a new chat for a new topic. Long chats, big files, web search and the strongest models use up your allowance faster."],
+    ["Don't waste a spare reset.", "Claude and Codex sometimes give paid accounts a free reset to use when they choose. It's worth most when you've run out with days still to wait, and least the day before you'd refill anyway. They expire, so check the date."],
+    ["Pay when waiting costs you more.", "If limits stop your work most weeks, a paid plan may be worth it. Try it monthly before you commit to a year."]
+  ],
+  tools: [
+    { name: "ChatGPT", facts: [["Free", "Everyday text chats are unlimited, within its fair use rules. File uploads, image creation and data analysis each have their own limit."], ["Fills back up", "ChatGPT tells you when you can try again. If one tool runs out, you can still chat."], ["Spare resets", "For Codex, its coding tool. Look in Settings, then Usage & billing. You can use one once part of your allowance is below 80%. Unused ones expire."]], sources: [["OpenAI's free plan help", "https://help.openai.com/en/articles/9275245-chatgpt-free-tier-faq"], ["how Codex resets work", "https://help.openai.com/en/articles/20001498-how-resets-work-in-codex"]] },
+    { name: "Claude", facts: [["Free", "A limit for each session. How many messages you get depends on demand, and on how long your chats and files are."], ["Fills back up", "Every five hours. Paid plans also have a weekly limit, which resets at a set time for your account. See it in Settings, then Usage."], ["Spare resets", "Given to eligible plans now and then. Look for “Reset for free” in Settings, then Usage. You lose unused ones if you cancel or move to a lower plan."]], sources: [["Claude's getting started guide", "https://support.claude.com/en/articles/8114491-getting-started-with-claude"], ["usage limits", "https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work"], ["limit resets", "https://support.claude.com/en/articles/17007452-what-is-a-limit-reset"]] },
+    { name: "Gemini", facts: [["Free", "A standard allowance. Harder questions, stronger models and longer chats use it faster."], ["Fills back up", "Every five hours, until you reach a weekly limit. See it in Settings, then Usage limits."], ["Already paying?", "Google Workspace business plans include Gemini, so check yours before you buy another AI tool."]], sources: [["Gemini's limits", "https://support.google.com/gemini/answer/16275805?hl=en"], ["Gemini for work accounts", "https://support.google.com/gemini/answer/14620100"]] },
+    { name: "Microsoft Copilot at work", facts: [["How it's counted", "Some features use Copilot Credits. Your organization sets the monthly limit."], ["Fills back up", "At the start of each month. Unused credits don't carry over."]], sources: [["Microsoft's Copilot Credits guide", "https://learn.microsoft.com/en-us/copilot/implement/usage-based-billing-copilot-credits-cost"]] }
+  ]
+};
 
 export const toolBySlug = (slug) => TOOLS.find((t) => t.slug === slug);
