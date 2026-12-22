@@ -10,7 +10,7 @@ This repo was rebuilt from what was live on 25 October 2026: the deployed Worker
 | --- | --- |
 | `worker.js` | The Worker. It renders the blog, About and the `/admin` blog editor, handles `/api/*` (subscribe, login, articles), and serves everything else from `public/` |
 | `chrome.js` | The shared header, email signup strip and footer. The Worker uses it directly; `scripts/sync-chrome.mjs` copies it into the static pages |
-| `public/` | Static pages and images: home, Costing Suite, Shop, `robots.txt`, `assets/` (including `stack.js`, the Software Stack Calculator) |
+| `public/` | Static pages and images: home, Costing Suite, Shop, `robots.txt`, `assets/` (including the Software Stack Calculator: `stack.js` is the form, `stack-engine.js` the savings rules, `stack-catalogue.js` the plans and prices) |
 | `tools.js` | The tool list behind `/tools` and each `/tools/<name>` page: how each calculator works, its assumptions and regional settings |
 | `public/assets/site.css`, `site.js` | Shared colours, header, signup and footer styles, the mobile menu and the signup form. Every page loads them |
 | `public/assets/admin.js` | The blog editor's browser code |
@@ -30,6 +30,12 @@ The editor's **Label** and **Prices checked on** fields use the columns in `migr
 **Publishing is a human step.** Anything that isn't live shows as "Needs review" at the top of the editor's list. Only someone signed in to `/admin` can make a post live, by pressing **Approve & publish** and confirming. Studio, n8n or any other tool that writes to the `articles` table should only ever save `status='draft'`. The editor records when each post was approved and when it was taken down, in the columns from `migrations/0002_approval_fields.sql`. Run that file once on the live database (the command is at the top of the file). Until you do, posts still save and publish, and the editor shows a reminder.
 
 **RSS:** published posts are at `/feed.xml` (also `/rss.xml`, `/feed` and `/rss`), newest 20, with the full text. Pages link to it in their `<head>`, and the footer links to it.
+
+## Keeping software prices up to date
+
+The Software Stack Calculator uses the prices in `public/assets/stack-catalogue.js`. **Each price stops being used 90 days after its `checked` date**, and the form asks people to type their own instead. To refresh one, open the page in `src`, update the regular price (never a new-customer discount) and change `checked`. The AI limits section is `AI_LIMITS` in `tools.js`. Then run `node --test tests/*.test.mjs`.
+
+The Excel workbook and calendar file are made in the visitor's browser by `public/assets/stack-export.js` (content) and `stack-xlsx.js` (file format). There's no library and nothing is uploaded.
 
 ## Signing in to the editor
 
