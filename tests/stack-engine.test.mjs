@@ -1,7 +1,7 @@
 // Run with: node --test tests/stack-engine.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { review, listCost, missing, productOf } from "../public/assets/stack-engine.js";
+import { review, renewals, listCost, missing, productOf } from "../public/assets/stack-engine.js";
 import { PRODUCTS, GROUPS } from "../public/assets/stack-catalogue.js";
 
 const NOW = Date.parse("2026-12-22");
@@ -59,8 +59,9 @@ test("savings are applied in order and never counted twice", () => {
   const r = run(row("microsoft-365", "Business Premium", 5, { used: 3, need: "some" }));
   assert.deepEqual(kinds(r), ["seats", "downgrade", "yearly"]);
   near(r.current, 132);
-  near(r.future, 42);
-  near(r.tools[0].recs.reduce((t, x) => t + x.saving, 0), r.saving);
+  near(r.future, 50.4);
+  assert.equal(r.tools[0].recs[2].on, false, "a year up front is their call");
+  near(r.tools[0].recs.filter((x) => x.on).reduce((t, x) => t + x.saving, 0), r.saving);
 });
 
 test("a cancelled tool gets no other suggestions", () => {
@@ -87,6 +88,8 @@ test("moving up a plan is suggested when it costs less than they pay now", () =>
   assert.equal(up.kind, "upgrade");
   assert.equal(up.to, "Business");
   near(up.saving, 10);
+  assert.equal(up.on, false, "the bill may hold extras, so they check first");
+  near(r.tools[0].above, 24);
 });
 
 test("what they really pay beats the list price", () => {
@@ -97,9 +100,68 @@ test("what they really pay beats the list price", () => {
   near(run(row("canva", "Pro", 1, { billing: "yearly", price: "120", need: "all" })).current, 10);
 });
 
-test("yearly billing is ticked only for tools they're keeping", () => {
-  assert.equal(run(row("trello", "Standard", 4)).tools[0].recs.find((x) => x.kind === "yearly").on, false);
-  assert.equal(run(row("trello", "Standard", 4, { need: "all" })).tools[0].recs[0].on, true);
+test("yearly billing is offered with the up-front cost, never ticked", () => {
+  const rec = run(row("trello", "Standard", 4, { need: "all" })).tools[0].recs[0];
+  assert.equal(rec.kind, "yearly");
+  assert.equal(rec.on, false);
+  near(rec.upfront, 240);
+});
+
+test("extras on a bill never look like a saving", () => {
+  const r = run(row("quickbooks", "Plus", 2, { price: "220", need: "some" }));
+  const down = r.tools[0].recs[0];
+  near(down.cost, 220 * 85 / 140);
+  assert.equal(down.on, false);
+  near(r.tools[0].above, 80);
+});
+
+test("tools priced by list size or volume are never ticked or moved up", () => {
+  const mail = run(row("mailchimp", "Standard", 1, { price: "100", need: "some" }));
+  assert.equal(mail.saving, 0);
+  const zap = run(row("zapier", "Professional", 1, { billing: "yearly", price: "1200" }));
+  assert.ok(!kinds(zap).includes("upgrade"));
+  assert.equal(zap.saving, 0);
+});
+
+test("a free plan or one with a limit is theirs to check first", () => {
+  const r = run(row("canva", "Pro", 1, { need: "some" }));
+  assert.equal(r.tools[0].recs[0].to, "Free");
+  assert.equal(r.saving, 0);
+});
+
+test("a suite with fewer seats can't replace a bigger team's tool", () => {
+  const r = run(row("zoom", "Pro", 8, { billing: "yearly" }), row("microsoft-365", "Business Basic", 1));
+  assert.ok(!kinds(r).includes("covered"));
+});
+
+test("seats sold in blocks are priced in blocks", () => {
+  const cost = (n) => listCost(productOf({ product: "monday" }), productOf({ product: "monday" }).plans[1], n, "yearly");
+  near(cost(2), 27); near(cost(4), 45); near(cost(6), 90);
+  const team = run(row("claude", "Team, standard seat", 5, { used: 1 })).tools[0].recs[0];
+  assert.equal(team.billed, 2);
+  near(team.cost, 50);
+});
+
+test("moving down says what the plan leaves out", () => {
+  const rec = run(row("microsoft-365", "Business Premium", 2)).tools[0].recs[0];
+  assert.equal(rec.lose.length, 1);
+  assert.match(rec.lose[0], /security/);
+});
+
+test("yearly savings wait for the renewal", () => {
+  const r = run(row("zoom", "Pro", 3, { billing: "yearly", need: "rarely" }), row("slack", "Pro", 2, { need: "rarely" }));
+  near(r.waiting, 42.48);
+  near(r.saving, 42.48 + 17.5);
+  near(run(custom("App", "20", 1, { billing: "commit", need: "rarely" })).current, 20);
+});
+
+test("renewals roll forward, sort by date and give a date to decide by", () => {
+  const r = run(row("zoom", "Pro", 1, { billing: "yearly", renews: "2024-03-14" }), row("canva", "Pro", 1, { billing: "yearly", renews: "2027-01-05" }), row("wix", "Core", 1, { billing: "yearly" }), row("slack", "Pro", 1));
+  const list = renewals(r.tools, 30, NOW);
+  assert.deepEqual(list.map((x) => x.renews), ["2027-01-05", "2027-03-14", null]);
+  assert.equal(list[1].decide, "2027-02-12");
+  assert.equal(list[0].late, true);
+  assert.equal(list[0].days, 14);
 });
 
 test("a suite they pay for can replace another tool, but only if they tick it", () => {
@@ -114,7 +176,7 @@ test("a suite they pay for can replace another tool, but only if they tick it", 
 
 test("moving a suite up to replace a tool counts the cost of moving up", () => {
   const box = row("dropbox", "Standard", 3, { billing: "yearly", need: "all", picks: { covered: true } });
-  const r = run(row("google-workspace", "Business Starter", 3, { need: "all", picks: { yearly: false } }), box);
+  const r = run(row("google-workspace", "Business Starter", 3, { billing: "yearly", need: "all" }), box);
   const rec = r.tools[1].recs[0];
   assert.equal(rec.upgrade, "Business Standard");
   near(rec.extra, 21);
@@ -138,7 +200,7 @@ test("old prices are never used", () => {
 });
 
 test("no list ever ends up costing more", () => {
-  for (const p of PRODUCTS) for (const plan of p.plans) for (const billing of ["monthly", "yearly"]) for (const need of ["", "all", "some", "rarely"]) for (const price of ["", "7"]) {
+  for (const p of PRODUCTS) for (const plan of p.plans) for (const billing of ["monthly", "yearly", "commit"]) for (const need of ["", "all", "some", "rarely"]) for (const price of ["", "7"]) {
     const r = run(row(p.id, plan.name, 4, { billing, need, used: 2, price }));
     assert.ok(r.future <= r.current + 1e-9 && r.future >= 0, p.id + " " + plan.name);
   }

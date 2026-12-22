@@ -1,25 +1,35 @@
 // Software Stack Calculator (/tools/software-stack): the form and the results.
-// Runs entirely in the browser: nothing is sent anywhere. Saves to localStorage and exports CSV.
-// Prices live in stack-catalogue.js and the savings rules in stack-engine.js.
+// Runs entirely in the browser: nothing is sent anywhere. Saves to localStorage.
+// Prices live in stack-catalogue.js, the savings rules in stack-engine.js, and the wording, Excel
+// workbook and calendar file in stack-export.js.
 import { GROUPS, PRODUCTS } from "./stack-catalogue.js";
-import { isFresh, planOf, productOf, listCost, review } from "./stack-engine.js";
+import { isFresh, isYearly, planOf, productOf, listCost, renewals, review } from "./stack-engine.js";
+import { calendarFile, day, money, recText, stackWorkbook, startOf, year } from "./stack-export.js";
 
 const root = document.getElementById("stackCalc");
 if (root) start();
 
 function start() {
-  const KEY = "aff-stack-v2", OLD_KEY = "aff-stack-v1";
+  const KEY = "aff-stack-v2", OLD_KEY = "aff-stack-v1", SET_KEY = "aff-stack-settings";
   const $ = (s) => root.querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const money = (n) => "$" + (Math.round((+n || 0) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const year = (perMonth) => "$" + Math.round((+perMonth || 0) * 12).toLocaleString("en-US");
-  const day = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-  const NEED = [["", "Not sure"], ["all", "We use everything on it"], ["some", "We only need the basics"], ["rarely", "We hardly use it"]];
+  const NEED = [["", "Not sure"], ["all", "Yes, just as it is"], ["some", "Yes, but a smaller plan"], ["rarely", "No"]];
+  const BILLED = [["monthly", "Monthly"], ["yearly", "Yearly, up front"], ["commit", "Yearly plan, paid monthly"]];
+  // One-tap products, in the order people tend to think of them. Everything else is in the list.
+  const QUICK = ["quickbooks", "google-workspace", "microsoft-365", "canva", "zoom", "slack", "mailchimp", "square", "squarespace", "shopify", "chatgpt", "claude"];
+  const EXAMPLE = [
+    { product: "quickbooks", plan: "Plus", seats: "2", need: "some" },
+    { product: "microsoft-365", plan: "Business Standard", seats: "5", used: "3", need: "all" },
+    { product: "zoom", plan: "Pro", billing: "yearly", seats: "3", need: "all", renewsIn: 75 },
+    { product: "canva", plan: "Pro", seats: "2" },
+    { product: "calendly", plan: "Standard", billing: "yearly", seats: "2", need: "rarely", renewsIn: 20 },
+    { product: "chatgpt", plan: "Plus", seats: "1" },
+  ];
   const UNITS = { seat: ["Seats you pay for", "Seats in use"], flat: ["People using it", ""], channel: ["Social channels", "Channels in use"], location: ["Locations", "Locations in use"] };
 
   let nid = 1;
-  const blank = () => ({ id: nid++, product: "", plan: "", name: "", group: "", billing: "monthly", seats: "", used: "", need: "", price: "", picks: {} });
+  const blank = () => ({ id: nid++, product: "", plan: "", name: "", group: "", billing: "monthly", seats: "", used: "", need: "", price: "", renews: "", picks: {} });
 
   function load() {
     try {
@@ -35,12 +45,20 @@ function start() {
         if (kept.length) return kept;
       }
     } catch (e) { /* a damaged list starts again */ }
-    return [blank(), blank(), blank()];
+    return [blank()];
   }
   let rows = load();
   rows.forEach((r, i) => { r.id = i + 1; });
   nid = rows.length + 1;
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rows)); } catch (e) { /* private browsing */ } };
+  let settings = { keep: "", notice: "30" };
+  try { settings = { ...settings, ...JSON.parse(localStorage.getItem(SET_KEY) || "{}") }; } catch (e) { /* starts again */ }
+  let mine = null; // their own list, kept aside while the example is showing
+  const save = () => {
+    if (mine) return; // the example is never saved over a real list
+    try { localStorage.setItem(KEY, JSON.stringify(rows)); localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) { /* private browsing */ }
+  };
+  const isBlank = (r) => !r.product && !String(r.name || "").trim() && !r.price;
+  const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
   const options = (list, value) => list.map(([v, label]) => `<option value="${esc(v)}"${v === value ? " selected" : ""}>${esc(label)}</option>`).join("");
   const field = (cls, label, control) => `<label class="st-f ${cls}"><span>${label}</span>${control}</label>`;
@@ -76,11 +94,12 @@ function start() {
       (custom
         ? field("st-plan", "Name and plan", `<input data-k="name" value="${esc(r.name)}" maxlength="80" autocomplete="off">`) + field("st-group", "What it’s for", `<select data-k="group">${options([["", "Choose…"], ...GROUPS.map((g) => [g, g])], r.group)}</select>`)
         : field("st-plan", "Plan", `<select data-k="plan"${p ? "" : " disabled"}>${options([["", "Choose a plan…"], ...(p ? p.plans.map((x) => [x.name, x.name]) : [])], r.plan)}</select>`)) +
-      field("st-bill", "Billed", `<select data-k="billing">${options([["monthly", "Monthly"], ["yearly", "Yearly"]], r.billing)}</select>`) +
+      field("st-bill", "Billed", `<select data-k="billing">${options(BILLED, r.billing)}</select>`) +
       field("st-seats", people, num("seats", "required")) +
       (unit[1] ? field("st-used", unit[1], num("used", 'placeholder="All"')) : "") +
-      field("st-need", "How much do you need it?", `<select data-k="need">${options(NEED, r.need)}</select>`) +
+      field("st-need", "Would you buy it again?", `<select data-k="need">${options(NEED, r.need)}</select>`) +
       field("st-price", `Bill per ${r.billing === "yearly" ? "year" : "month"}`, `<span class="st-in"><i>$</i><input data-k="price" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(r.price)}" placeholder="${listPrice(r) != null ? listPrice(r).toFixed(2) : "0.00"}"></span>`) +
+      (isYearly(r.billing) ? field("st-renews", "Next renewal, if you know it", `<input data-k="renews" type="date" value="${esc(r.renews)}">`) : "") +
       `<button type="button" class="st-del" data-del="${r.id}" aria-label="Remove ${esc(title)}">&times;</button>` +
       `<p class="st-hint" data-hint>${hint(r)}</p><p class="st-miss" data-miss hidden></p></div>`;
   }
@@ -88,48 +107,66 @@ function start() {
 
   const GAPS = { product: "Choose a product to count this one.", plan: "Choose a plan to count this one.", name: "Add a name to count this one.", seats: "Add the number to count this one.", price: "Add what you pay to count this one." };
 
-  function recText(s, x) {
-    const noun = s.product && s.product.unit === "channel" ? "channel" : s.product && s.product.unit === "location" ? "location" : "seat";
-    const note = x.note ? " " + x.note : "";
-    switch (x.kind) {
-      case "cancel": return [`Cancel ${s.name}`, "You said you hardly use it. Save anything you need from it first."];
-      case "seats": return [`Cut ${s.name} from ${x.from} to ${x.to} ${noun}${x.to === 1 ? "" : "s"}`, x.unsure ? "This only saves money if you're charged per person. Check your bill." : "You're paying for more than you use."];
-      case "upgrade": return [`Move ${s.name} up from ${x.from} to ${x.to}`, "The higher plan's list price is less than you pay now." + note];
-      case "downgrade": return [`Move ${s.name} down from ${x.from} to ${x.to}`, (s.row.need === "some" ? "You said you only need the basics." : "Only if you don't need everything on the plan you have.") + (x.yearly ? " This price is for paying yearly." : "") + note + " Compare the features before you switch."];
-      case "yearly": return [`Pay for ${s.name} yearly`, (x.about ? "The company says this saves about 16%, so the figure is approximate. " : "") + "You pay the whole year up front, so only do this for tools you're sure about."];
-      case "covered": return [x.upgrade ? `Move ${x.host} up to ${x.upgrade} and drop ${s.name}` : `Drop ${s.name}`, `${x.host} already includes ${x.job}.` + (x.upgrade ? ` Moving up costs ${year(x.extra)} more a year, which is taken off this saving.` : "") + " Check it does everything you need first."];
-    }
-  }
-
+  let dates = [];
   function renderRecs(r) {
     const recs = r.tools.flatMap((s) => s.recs.map((x) => ({ s, x }))).sort((a, b) => b.x.saving - a.x.saving);
-    const rivals = r.tools.filter((s) => s.rival);
+    const card = ({ s, x }) => {
+      const [title, why] = recText(s, x), start = startOf(s, dates);
+      return `<label class="st-rec${x.on ? " on" : ""}"><input type="checkbox" data-rec="${esc(x.id)}"${x.on ? " checked" : ""}><span><b>${esc(title)}</b><small>${esc(why)}</small>${start === "Now" ? "" : `<small class="st-when">${start === "At renewal" ? "Saves from your next renewal." : `Saves from your renewal on ${esc(start)}.`}</small>`}</span><em>${year(x.saving)}<small>a year</small></em></label>`;
+    };
+    const ready = recs.filter(({ x }) => x.sure), check = recs.filter(({ x }) => !x.sure);
+    const above = r.tools.filter((s) => s.above), rivals = r.tools.filter((s) => s.rival);
     let html = "";
-    if (!r.tools.length) html = '<p class="st-quiet">Add a product, plan and seat count above, and your suggestions will show here.</p>';
-    else if (!recs.length) html = '<p class="st-quiet"><b>Nothing to cut here.</b> We couldn’t find a saving in what you’ve entered. Fill in seats in use and how much you need each tool to check further.</p>';
-    else html = '<p class="st-quiet">Tick the ones you’d do. Your “after” figure changes as you go.</p>' + recs.map(({ s, x }) => {
-      const [title, why] = recText(s, x);
-      return `<label class="st-rec${x.on ? " on" : ""}"><input type="checkbox" data-rec="${esc(x.id)}"${x.on ? " checked" : ""}><span><b>${esc(title)}</b><small>${esc(why)}</small></span><em>${year(x.saving)}<small>a year</small></em></label>`;
-    }).join("");
-    if (rivals.length) html += '<h3>Worth comparing</h3><p class="st-quiet">These start at a lower price for your number of people. We haven’t compared features or the work of moving, so they’re not in your total.</p><ul class="st-rivals">' + rivals.map((s) => `<li><b>${esc(s.name)}</b> now costs you ${year(s.cost)} a year. <a href="${esc(s.rival.src)}" target="_blank" rel="noopener">${esc(s.rival.product)} ${esc(s.rival.plan)}</a> is ${year(s.rival.cost)}.${s.rival.note ? " " + esc(s.rival.note) : ""}</li>`).join("") + "</ul>";
+    if (!r.tools.length) html = '<p class="st-quiet">Add a product, plan and seat count, and your suggestions will show here.</p>';
+    else if (!recs.length) html = '<p class="st-quiet"><b>Nothing to cut here.</b> We couldn’t find a saving in what you’ve entered. Fill in seats in use, and whether you’d buy it again, to check further.</p>';
+    else html = '<p class="st-quiet">Tick the ones you’d do. Your “after” figure changes as you go.</p>';
+    if (ready.length) html += "<h3>Based on your answers</h3>" + ready.map(card).join("");
+    if (check.length) html += '<h3>Check these first</h3><p class="st-quiet">These could save you money, but only you can tell if they fit. They’re not counted until you tick them.</p>' + check.map(card).join("");
+    if (above.length) html += '<h3>Look at the invoice</h3><ul class="st-list">' + above.map((s) => `<li>You pay ${year(s.above)} a year more for <b>${esc(s.name)}</b> than its <a href="${esc(s.product.src)}" target="_blank" rel="noopener">list price</a>. That can be tax, add-ons or an old plan.</li>`).join("") + "</ul>";
+    if (rivals.length) html += '<h3>Worth comparing</h3><p class="st-quiet">These start at a lower price for your number of people. We haven’t compared features or the work of moving, so they’re not in your total.</p><ul class="st-list">' + rivals.map((s) => `<li><b>${esc(s.name)}</b> ${s.now - s.cost > 0.005 ? `would cost ${year(s.cost)} a year after the changes you ticked` : `costs you ${year(s.cost)} a year`}. <a href="${esc(s.rival.src)}" target="_blank" rel="noopener">${esc(s.rival.product)} ${esc(s.rival.plan)}</a> is ${year(s.rival.cost)}.${s.rival.note ? " " + esc(s.rival.note) : ""}</li>`).join("") + "</ul>";
     const box = $("#stRecs"), focus = document.activeElement && document.activeElement.getAttribute("data-rec");
     box.innerHTML = html;
     if (focus) { const again = box.querySelector(`[data-rec="${focus}"]`); if (again) again.focus(); }
   }
 
-  let last;
+  function renderMeaning(r) {
+    const keep = parseFloat(settings.keep), whole = (n) => "$" + Math.round(n).toLocaleString("en-US");
+    $("#stDay").textContent = money(r.current * 12 / 365);
+    $("#stFive").textContent = whole(r.current * 60);
+    $("#stFiveAfter").textContent = whole(r.future * 60);
+    const jobs = (perMonth) => Math.ceil(perMonth * 12 / keep - 1e-9), a = jobs(r.current), b = jobs(r.future);
+    $("#stJobs").textContent = !(keep > 0) || !r.current ? "" : `It takes ${a.toLocaleString("en-US")} ${a === 1 ? "job" : "jobs"} a year to pay for your software.` + (b < a ? ` After your changes, ${b.toLocaleString("en-US")}.` : "");
+  }
+
+  function renderRenewals() {
+    const dated = dates.filter((d) => d.renews), undated = dates.length - dated.length;
+    $("#stRenewals").innerHTML = !dates.length ? '<p class="st-quiet">None of your tools are on a yearly plan. You can still set a reminder to check this list again in six months.</p>'
+      : (dated.length ? '<ul class="st-dates">' + dated.map((d) => `<li><span><b>${esc(d.tool.name)}</b><small>Renews ${day(d.renews)}</small></span><span class="${d.late ? "late" : ""}">${d.late ? "Decide now" : "Decide by " + day(d.decide)}</span></li>`).join("") + "</ul>" : "")
+      + (undated ? `<p class="st-quiet">${undated === 1 ? "1 yearly tool has" : undated + " yearly tools have"} no renewal date yet. Your last receipt usually shows it.</p>` : "");
+  }
+
+  let last, speak;
   function recompute() {
     const r = last = review(rows);
+    dates = renewals(r.tools, +settings.notice || 30, Date.parse(today()));
     $("#stNow").textContent = year(r.current);
     $("#stAfter").textContent = year(r.future);
-    $("#stSave").textContent = year(r.saving);
+    const saved = Math.round(r.current * 12) - Math.round(r.future * 12); // so the three figures always add up
+    $("#stSave").textContent = "$" + saved.toLocaleString("en-US");
+    const waits = Math.min(saved, Math.round(r.waiting * 12));
+    $("#stStarts").textContent = waits > 0 ? (waits >= saved ? "All of it starts when your yearly plans renew." : `$${(saved - waits).toLocaleString("en-US")} can start now. The rest starts when your yearly plans renew.`) : "";
+    const bar = document.getElementById("stBar");
+    bar.textContent = r.tools.length ? `${year(r.current)} a year now, ${year(r.future)} after` : "";
+    bar.hidden = !r.tools.length;
+    clearTimeout(speak);
+    speak = setTimeout(() => { $("#stSay").textContent = r.tools.length ? `You spend ${year(r.current)} a year now, and ${year(r.future)} after the changes you tick.` : ""; }, 1200);
     $("#stMonthly").textContent = money(r.current);
     $("#stCount").textContent = r.tools.length;
     const by = {};
     r.tools.forEach((s) => { const g = s.group || "Not grouped yet"; (by[g] = by[g] || { sum: 0, tools: [] }).sum += s.now; by[g].tools.push(s.name); });
     const groups = Object.keys(by).sort((a, b) => by[b].sum - by[a].sum);
     $("#stGroups").innerHTML = groups.length ? groups.map((g) => `<div class="st-g"><div class="st-g-top"><span>${esc(g)} <small>${by[g].tools.length}${by[g].tools.length === 1 ? " tool" : " tools"}</small></span><b>${year(by[g].sum)}<small>/yr</small></b></div><div class="st-bar"><span style="width:${(r.current > 0 ? by[g].sum / r.current * 100 : 0).toFixed(1)}%"></span></div></div>`).join("") : '<p class="st-empty">Add a tool to see where the money goes.</p>';
-    const overlaps = groups.filter((g) => g !== "Not grouped yet" && g !== "Other" && by[g].tools.length > 1);
+    const overlaps = groups.filter((g) => g !== "Not grouped yet" && g !== "Other" && g !== "Chat & video calls" && by[g].tools.length > 1);
     const ov = $("#stOverlap");
     ov.hidden = !overlaps.length;
     ov.innerHTML = overlaps.length ? '<p class="st-ov-h">Worth a second look</p>' + overlaps.map((g) => `<p><b>${by[g].tools.length} tools for ${esc(g.toLowerCase())}</b>: ${by[g].tools.map(esc).join(", ")}. Could one of them do the job? Sometimes two is on purpose.</p>`).join("") : "";
@@ -143,6 +180,8 @@ function start() {
     waiting.hidden = !r.incomplete.length;
     waiting.textContent = r.incomplete.length === 1 ? "1 tool isn’t counted yet. It needs a bit more detail." : `${r.incomplete.length} tools aren’t counted yet. They need a bit more detail.`;
     renderRecs(r);
+    renderMeaning(r);
+    renderRenewals();
     save();
   }
 
@@ -150,9 +189,11 @@ function start() {
     const k = e.target.getAttribute("data-k"); if (!k) return;
     const el = e.target.closest(".st-row"), r = rows.find((x) => x.id === +el.getAttribute("data-id"));
     if (!r || String(r[k]) === e.target.value) return;
+    const was = r[k];
     r[k] = e.target.value;
     if (k === "product") { r.plan = ""; r.price = ""; r.used = ""; r.picks = {}; if (r.product !== "custom") { r.name = ""; r.group = ""; } }
-    if (k === "plan" || k === "billing") r.price = r.product === "custom" ? r.price : "";
+    // A bill typed for one billing period is wrong for the other, so ask again.
+    if (k === "plan" || k === "billing") r.price = k === "plan" ? "" : r.product === "custom" && (r.billing === "yearly") === (was === "yearly") ? r.price : "";
     if (["product", "plan", "billing", "need"].includes(k)) r.picks = {};
     if (k === "product" || k === "plan" || k === "billing") {
       const next = document.createElement("div");
@@ -186,22 +227,52 @@ function start() {
   });
   $("#stClear").addEventListener("click", () => {
     if (!confirm("Clear every tool from this list? This only affects this browser.")) return;
-    rows = [blank(), blank(), blank()];
+    rows = [blank()]; settings = { keep: "", notice: "30" };
+    $("#stKeep").value = ""; $("#stNotice").value = "30";
     try { localStorage.removeItem(OLD_KEY); } catch (e) { /* private browsing */ }
     renderRows(); recompute();
   });
-  $("#stExport").addEventListener("click", () => {
-    // A name starting with = + - or @ would run as a formula in a spreadsheet, so it's quoted as text.
-    const cell = (v) => { v = typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? "'" + v : String(v == null ? "" : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-    const yr = (n) => Math.round(n * 1200) / 100;
-    const L = [["Tool", "Plan", "What it's for", "Billed", "Seats", "Now, per year", "After, per year", "Saving, per year", "Changes ticked"]];
-    last.tools.forEach((s) => L.push([s.name, s.row.plan, s.group, s.row.billing, +s.row.seats, yr(s.now), yr(s.cost), yr(s.now - s.cost), s.recs.filter((x) => x.on).map((x) => recText(s, x)[0]).join("; ")]));
-    L.push([], ["Total", "", "", "", "", yr(last.current), yr(last.future), yr(last.saving), ""]);
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["\ufeff" + L.map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" }));
-    a.download = "after-five-founder-software-stack.csv";
+  $("#stQuick").innerHTML = QUICK.map((id) => `<button type="button" data-quick="${id}">+ ${esc(PRODUCTS.find((p) => p.id === id).name)}</button>`).join("");
+  $("#stQuick").addEventListener("click", (e) => {
+    const id = e.target.getAttribute("data-quick"); if (!id) return;
+    let r = rows.find(isBlank);
+    if (!r) rows.push(r = blank());
+    r.product = id;
+    renderRows(); recompute();
+    root.querySelector(`.st-row[data-id="${r.id}"] [data-k=plan]`).focus();
+  });
+
+  function showExample(on) {
+    if (on) { mine = { rows, settings }; rows = EXAMPLE.map(({ renewsIn, ...x }) => ({ ...blank(), ...x, renews: renewsIn ? new Date(Date.parse(today()) + renewsIn * 86400000).toISOString().slice(0, 10) : "" })); settings = { keep: "150", notice: "30" }; }
+    else { rows = mine.rows; settings = mine.settings; mine = null; }
+    $("#stKeep").value = settings.keep; $("#stNotice").value = settings.notice;
+    $("#stExample").hidden = !on; $("#stTry").hidden = on; $("#stClear").hidden = on;
+    renderRows(); recompute();
+    (on ? $("#stBack") : $("#stTry")).focus();
+  }
+  $("#stTry").addEventListener("click", () => showExample(true));
+  $("#stBack").addEventListener("click", () => showExample(false));
+
+  $("#stKeep").value = settings.keep;
+  $("#stNotice").value = settings.notice;
+  $("#stKeep").addEventListener("input", (e) => { settings.keep = e.target.value; renderMeaning(last); save(); });
+  $("#stNotice").addEventListener("change", (e) => { settings.notice = e.target.value; recompute(); });
+
+  function download(name, type, data, note) {
+    const a = document.createElement("a"), url = URL.createObjectURL(new Blob([data], { type }));
+    a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
-    const n = $("#stNote"); n.textContent = "Downloaded. It opens in Excel or Google Sheets."; setTimeout(() => { n.textContent = ""; }, 5000);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    const n = $("#stNote"); n.textContent = note; setTimeout(() => { n.textContent = ""; }, 8000);
+  }
+  $("#stExport").addEventListener("click", () => {
+    if (!last.tools.length) { $("#stNote").textContent = "Add at least one tool first."; return; }
+    download(mine ? "software-plan-example.xlsx" : "software-plan.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      stackWorkbook({ r: last, dates, settings, today: today(), example: !!mine }), "Downloaded. It opens in Excel, Google Sheets or Numbers.");
+  });
+  $("#stCal").addEventListener("click", () => {
+    if (mine) { $("#stNote").textContent = "Go back to your own list to make reminders."; return; }
+    download("software-reminders.ics", "text/calendar", calendarFile(dates, today()), "Downloaded. Open the file to add the reminders to your calendar.");
   });
 
   renderRows();

@@ -33,7 +33,9 @@ The editor's **Label** and **Prices checked on** fields use the columns in `migr
 
 ## Keeping software prices up to date
 
-The Software Stack Calculator uses the prices in `public/assets/stack-catalogue.js`. **Each price stops being used 90 days after its `checked` date**, and the form asks people to type their own instead. To refresh one, open the page in `src`, update the regular price (never a new-customer discount) and change `checked`. The AI limits section is `AI_LIMITS` in `tools.js`. Then run `node --test tests/stack-engine.test.mjs`.
+The Software Stack Calculator uses the prices in `public/assets/stack-catalogue.js`. **Each price stops being used 90 days after its `checked` date**, and the form asks people to type their own instead. To refresh one, open the page in `src`, update the regular price (never a new-customer discount) and change `checked`. The AI limits section is `AI_LIMITS` in `tools.js`. Then run `node --test tests/*.test.mjs`.
+
+The Excel workbook and calendar file are made in the visitor's browser by `public/assets/stack-export.js` (content) and `stack-xlsx.js` (file format). There's no library and nothing is uploaded.
 
 ## Signing in to the editor
 
