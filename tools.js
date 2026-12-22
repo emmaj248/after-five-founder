@@ -17,6 +17,7 @@ export const REGIONS = {
 export const TOOLS = [
   {
     slug: "start-up-costs",
+    example: "Registration $500, equipment $1,500 and a website $1,000 make a $3,000 subtotal. A 10% buffer adds $300, so you would need $3,300 to launch. Equipment is the biggest slice.",
     tab: "startup",
     name: "Start-up costs",
     question: "What will it cost to start my business?",
@@ -31,6 +32,7 @@ export const TOOLS = [
   },
   {
     slug: "bill-of-materials",
+    example: "Materials $6.00, 15 minutes of your time at $25 an hour ($6.25) and $2.50 of overhead make a cost of $14.75 per unit. For a 50% margin the suggested price is $29.50, which leaves $14.75 profit per unit.",
     tab: "bom",
     name: "Bill of materials",
     question: "Am I pricing my products correctly?",
@@ -45,6 +47,7 @@ export const TOOLS = [
   },
   {
     slug: "monthly-operating-costs",
+    example: "Premises $1,200, software $150, insurance $90 and marketing $200 a month come to $1,640 a month, or $19,680 a year, just to stand still.",
     tab: "opex",
     name: "Monthly operating",
     question: "What does it cost to run my business?",
@@ -59,6 +62,7 @@ export const TOOLS = [
   },
   {
     slug: "new-employee-cost",
+    example: "NZ$30 an hour for 40 hours a week is NZ$62,400 in wages. Add ACC at 0.67% (NZ$418.08), NZ$4,800 of cover while they are away and NZ$1,000 of other annual costs: NZ$68,618.08 a year, or about NZ$32.99 an hour. With NZ$2,000 of setup, the first year is NZ$70,618.08.",
     tab: "emp",
     name: "New employee",
     question: "Can I afford to hire someone?",
@@ -74,6 +78,7 @@ export const TOOLS = [
   },
   {
     slug: "going-digital-costs",
+    example: "A website at $20, email at $15 and bookings at $30 a month come to $65 a month. With a $1,500 one-off build, the first year is $1,500 + ($65 × 12) = $2,280.",
     tab: "digital",
     name: "Going digital",
     question: "What will it cost to go digital?",
@@ -88,6 +93,7 @@ export const TOOLS = [
   },
   {
     slug: "can-i-go-full-time",
+    example: "Take-home pay $4,000, lost benefits $400 and running costs $1,640 make $6,040 a month. A 20% buffer takes it to $7,248. At a 60% gross margin you need $12,080 in sales a month: about $2,788 a week, $575 a working day, or 151 sales at $80 each.",
     tab: "leap",
     name: "Can I go full-time?",
     question: "Can I afford to go full-time?",
@@ -102,6 +108,7 @@ export const TOOLS = [
   },
   {
     slug: "software-stack",
+    example: "Accounting at $35 a month, design at $120 a year ($10 a month), one video-call app at $15 for two seats ($30) and another at $13 come to $88 a month, or $1,056 a year. The two video-call apps are flagged as a possible overlap.",
     name: "Software Stack",
     question: "What am I really paying for software?",
     title: "Software stack cost calculator",

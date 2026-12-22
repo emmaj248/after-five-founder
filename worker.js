@@ -376,6 +376,7 @@ function toolPage(t) {
         <h2>What it helps you decide</h2><p>${esc(t.helps)}</p>
         <h2>What you&rsquo;ll need</h2><ul>${li(t.needs)}</ul>
         <h2>How it&rsquo;s calculated</h2><ol>${li(t.how)}</ol>
+        <h2>A worked example</h2><p>${esc(t.example)} <em>Made-up numbers, to show the maths.</em></p>
         <div class="t-two"><div><h3>Included</h3><ul>${li(t.includes)}</ul></div><div><h3>Not included</h3><ul>${li(t.excludes)}</ul></div></div>
         <div class="t-limit"><b>Good to know</b>${esc(t.limits)}</div>
         ${t.regional ? regionTable() : ""}
@@ -411,7 +412,7 @@ __name(stackCalculatorHtml, "stackCalculatorHtml");
 async function sitemap(env) {
   let posts = [];
   try { posts = await publishedPosts(env); } catch (e) {}
-  const stat = ["/", "/about", "/blog", "/tools", "/costing-suite.html", "/shop.html"].concat(TOOLS.map((t) => "/tools/" + t.slug));
+  const stat = ["/", "/about", "/blog", "/tools", "/costing-suite", "/shop"].concat(TOOLS.map((t) => "/tools/" + t.slug));
   const urls = stat.map((p) => `<url><loc>${SITE}${p}</loc></url>`).concat(posts.map((a) => `<url><loc>${SITE}/blog/${esc(a.slug)}</loc>${(a.updated_at || a.published_at) ? `<lastmod>${esc((a.updated_at || a.published_at).slice(0, 10))}</lastmod>` : ""}</url>`));
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`, { headers: { "content-type": "application/xml;charset=utf-8", "cache-control": "max-age=3600", ...SEC } });
 }
@@ -881,6 +882,10 @@ var worker_default = {
   async fetch(request, env) {
     const url = new URL(request.url);
     let p = url.pathname;
+    if (url.hostname === "www.afterfivefounder.com") {
+      url.hostname = "afterfivefounder.com";
+      return Response.redirect(url.href, 301);
+    }
     if (/^\/blog(\/|\.html|$)/.test(p)) p = p.replace("/blog", "/journal");
     try {
       if (p.startsWith("/api/")) return await api(request, env, url);
