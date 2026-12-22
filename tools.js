@@ -120,12 +120,29 @@ export const TOOLS = [
 // pages, listed in `sources`. Re-check them all when you change `checked`.
 export const AI_LIMITS = {
   checked: "December 22, 2026",
+  // General meanings, not any one company's rules. Shown in the order people need them.
+  words: [
+    ["Limit", "How much you can use an AI tool before it asks you to wait. Think of a phone plan with a set amount of data. You may also see “usage limit” or “allowance”."],
+    ["Reset", "When your allowance fills back up, so you can carry on. You don't have to do anything or pay. You just wait for the time it shows you."],
+    ["Session", "The stretch of time a limit covers, such as five hours. When it ends, your allowance for it fills back up."],
+    ["Weekly limit", "A second, bigger allowance that covers the whole week. You can have plenty left for today and still run out for the week."],
+    ["Prompt", "What you type to the AI: a question, a request or an instruction. It's also called a message."],
+    ["Chat", "One conversation. The AI usually rereads the earlier messages each time you reply, so a long chat uses up your allowance faster than a new one."],
+    ["Model", "The “brain” that answers you. Most tools offer a quick one for everyday jobs and a stronger one for hard jobs. The stronger one usually uses more of your allowance."],
+    ["Token", "A small piece of text, often part of a word. It's how AI companies measure how much you've used. Longer questions, files and answers use more tokens."],
+    ["Credits", "Units some tools count or charge by, like credit on a prepaid phone. Check whether unused ones carry over or disappear."]
+  ],
+  example: {
+    title: "What that looks like in a day",
+    note: "A made-up example, for a tool with a five-hour session that starts with your first message.",
+    steps: [["9:00 am", "You send your first message. Your five hours start."], ["11:30 am", "You've used your allowance. The tool says you've hit your limit and can carry on at 2:00 pm."], ["2:00 pm", "Your limit resets. You can use it again, and you haven't paid anything extra."]]
+  },
   tips: [
     ["Start free and keep count.", "Use the free plan for two weeks and note each time you hit a limit. If it only happens now and then, waiting is cheaper than paying."],
     ["Know when your clock starts.", "Claude's five hours start with your first message. Send one a few hours before your busiest stretch, and your allowance can fill back up partway through it."],
     ["Do big jobs before your weekly reset.", "Paid Claude plans have a weekly limit that resets on the same day and time each week. Look yours up, then use what's left before it refills."],
     ["Make each message count.", "Put related questions in one message and start a new chat for a new topic. Long chats, big files, web search and the strongest models use up your allowance faster."],
-    ["Don't waste a spare reset.", "Claude and Codex sometimes give paid accounts a free reset to use when they choose. It's worth most when you've run out with days still to wait, and least the day before you'd refill anyway. They expire, so check the date."],
+    ["Don't waste a spare reset.", "Claude and Codex (ChatGPT's coding tool) sometimes give paid accounts a free extra reset, so you can fill back up early instead of waiting. It's worth most when you've run out with days still to wait, and least the day before you'd refill anyway. They expire, so check the date."],
     ["Pay when waiting costs you more.", "If limits stop your work most weeks, a paid plan may be worth it. Try it monthly before you commit to a year."]
   ],
   tools: [

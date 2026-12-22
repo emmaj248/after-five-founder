@@ -190,6 +190,8 @@ body:has(#stackCalc){overflow-x:clip}/* hidden would stop the totals from sticki
 /* AI tools: free use and resets */
 .ai{padding:2.6rem 0 3rem;border-top:1px solid var(--line)}.ai h2{font-size:clamp(1.7rem,3.2vw,2.4rem);margin:.6rem 0 0;max-width:24ch}.ai>.wrap>p{max-width:62ch;color:#4a433b}
 .ai h3{font-family:'Jost',system-ui,sans-serif;font-size:1.25rem;font-weight:600;margin:2rem 0 .6rem}.ai ol{padding-left:1.25rem;max-width:70ch}.ai ol li{margin:.7rem 0}
+.ai-words{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1.1rem 2rem;margin:.8rem 0 0}.ai-words dt{font-weight:700;font-size:1.05rem}.ai-words dd{margin:.2rem 0 0;font-size:.97rem;color:#4a433b}
+.ai-day{background:#F2ECE1;border-radius:18px;padding:1.3rem;margin-top:1.8rem}.ai-day h4{margin:0;font-size:1.15rem}.ai-day p{margin:.3rem 0 0;font-size:.9rem;color:#5a534b}.ai .ai-day ol{list-style:none;margin:1rem 0 0;padding:0;max-width:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem 1.6rem}.ai .ai-day li{margin:0;border-top:3px solid #D9BF8F;padding-top:.6rem}.ai-day li b{display:block}.ai-day li span{font-size:.95rem}
 .ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1rem}.ai-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.3rem}.ai-card h4{margin:0 0 .6rem;font-size:1.15rem}.ai-card dl{margin:0}.ai-card dt{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-ink);margin-top:.8rem}.ai-card dd{margin:.15rem 0 0;font-size:.95rem;color:#2b2620}.ai-card p{margin:.9rem 0 0;font-size:.82rem;color:var(--muted)}.ai-card a{color:var(--gold-ink);text-decoration:underline}
 `;
 function esc(s) {
@@ -470,6 +472,8 @@ function aiLimitsHtml() {
       <span class="mono eyebrow" style="color:var(--gold-ink)">AI tools</span>
       <h2 class="serif">Get everything out of the free plan first.</h2>
       <p>AI tools don&rsquo;t run out for good. Most give you an allowance that fills back up on a timer. Learn the timer and you may not need a bigger plan.</p>
+      <h3>New to this? The words in plain English</h3><dl class="ai-words">${AI_LIMITS.words.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+      <div class="ai-day"><h4>${esc(AI_LIMITS.example.title)}</h4><p>${esc(AI_LIMITS.example.note)}</p><ol>${AI_LIMITS.example.steps.map(([k, v]) => `<li><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join("")}</ol></div>
       <h3>How to make it last</h3><ol>${AI_LIMITS.tips.map(([k, v]) => `<li><b>${esc(k)}</b> ${esc(v)}</li>`).join("")}</ol>
       <h3>When each one fills back up</h3><div class="ai-grid">${AI_LIMITS.tools.map(card).join("")}</div>
       <p style="font-size:.88rem;color:var(--muted);margin-top:1.2rem">Checked ${esc(AI_LIMITS.checked)}. AI companies change these limits often and without much notice, so trust what your own account shows.</p>
