@@ -17,6 +17,10 @@
       "database_id": "909a024e-cbe9-4964-8c01-b7f23ca92478"
     }
   ],
+  // Photos uploaded from the /admin editor. Served at /photos/... by the Worker (see uploadPhoto in worker.js).
+  "r2_buckets": [
+    { "binding": "PHOTOS", "bucket_name": "after-five-blog-photos" }
+  ],
   "observability": { "enabled": false },
   // Settings for pull request Preview URLs (`npx wrangler preview`).
   // Previews read the live blog database so you can check new designs against real posts.
@@ -28,6 +32,10 @@
         "database_name": "afterfive-journal",
         "database_id": "909a024e-cbe9-4964-8c01-b7f23ca92478"
       }
+    ],
+    // Same photo bucket, so previews show the real photos. Uploading needs the editor sign-in, which previews don't have.
+    "r2_buckets": [
+      { "binding": "PHOTOS", "bucket_name": "after-five-blog-photos" }
     ]
   }
   // Custom domains (afterfivefounder.com) are managed in the Cloudflare dashboard.

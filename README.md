@@ -13,7 +13,7 @@ This repo was rebuilt from what was live on 25 October 2026: the deployed Worker
 | `public/` | Static pages and images: home, Costing Suite, Shop, `robots.txt`, `assets/` (including the Software Stack Calculator: `stack.js` is the form, `stack-engine.js` the savings rules, `stack-catalogue.js` the plans and prices) |
 | `tools.js` | The tool list behind `/tools` and each `/tools/<name>` page: how each calculator works, its assumptions and regional settings |
 | `public/assets/site.css`, `site.js` | Shared colours, header, signup and footer styles, the mobile menu and the signup form. Every page loads them |
-| `public/assets/admin.js` | The blog editor's browser code |
+| `public/assets/admin.js` | The blog editor's browser code, including photo uploads |
 | `wrangler.jsonc` | Cloudflare config: static assets binding `ASSETS`, D1 database `afterfive-journal` as `DB` |
 | `docs/after-five-website-evolution.md` | The website evolution plan and release notes |
 | `migrations/` | D1 schema changes |
@@ -26,6 +26,10 @@ Go to [afterfivefounder.com/admin](https://afterfivefounder.com/admin) and sign 
 Optional blocks for reviews and explainers: start a line with `::: summary`, `::: costs`, `::: for`, `::: skip`, `::: before`, `::: verdict`, `::: sources` or `::: disclosure`, write the content, then close with a line containing just `:::`. The renderer lives in `public/assets/md.js` and is shared by the live site and the editor preview.
 
 The editor's **Label** and **Prices checked on** fields use the columns in `migrations/0001_editorial_fields.sql`. That change was applied to the live database on 24 Nov 2026; don't run it again.
+
+**Photos.** In the editor, **Upload** beside *Cover photo* sets the post's cover, and **+ Add a photo** above the post puts a photo where your cursor is, as a line like `![What the photo shows](/photos/...)`. Type over the highlighted words with a short description of the photo: screen readers read it out, and it shows if the photo can't load. Photos must sit on their own line.
+
+Each photo is shrunk in your browser before it uploads (longest side 2000px, JPEG), which also removes hidden camera details such as where it was taken. It's stored in the Cloudflare R2 bucket `after-five-blog-photos` (binding `PHOTOS` in `wrangler.jsonc`), not in this repo, and served at `/photos/...` with a one-year cache. R2's free allowance is 10 GB of storage and 10 million reads a month; a blog's photos use a small part of that. Older images in `public/assets/` keep working. Removing an upload from a post doesn't delete the file from R2; delete it in the dashboard under R2 → after-five-blog-photos if you need it gone.
 
 **Publishing is a human step.** Anything that isn't live shows as "Needs review" at the top of the editor's list. A post goes live only when Emma approves it: either signed in to `/admin`, by pressing **Approve & publish** and confirming, or in Studio, by pressing **Publish on website** and confirming (see [Posting from Studio](#posting-from-studio)). n8n or any other tool that writes to the `articles` table should only ever save `status='draft'`. The editor records when each post was approved and when it was taken down, in the columns from `migrations/0002_approval_fields.sql`. Run that file once on the live database (the command is at the top of the file). Until you do, posts still save and publish, and the editor shows a reminder.
 
@@ -80,6 +84,7 @@ Edit `chrome.js`, then run `node scripts/sync-chrome.mjs` to copy the change int
 ## What's not in this repo
 
 - **Blog posts and subscribers.** These live in the `afterfive-journal` D1 database, not in files.
+- **Uploaded photos.** These live in the `after-five-blog-photos` R2 bucket.
 - **Secrets.** Set on the Worker in Cloudflare, never committed: `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` and `ADMIN_EMAILS` for email sign-in, or `ADMIN_PASSWORD` and `SESSION_SECRET` for the password fallback.
 - **Custom domains.** These are managed in the Cloudflare dashboard.
 

@@ -39,6 +39,7 @@ img{max-width:100%;display:block}a{color:inherit;text-decoration:none}
 .body blockquote,.body .pull{border-left:4px solid var(--gold);margin:2rem 0;padding:.4rem 0 .4rem 1.4rem;font-family:'Bodoni Moda',serif;font-style:italic;font-size:1.5rem;line-height:1.3;color:var(--ink)}
 .body a:not(.btn){color:var(--gold-ink);text-decoration:underline}
 .body .gg{font-weight:700}
+.body .photo{margin:2rem 0}.body .photo img{display:block;width:100%;height:auto;border-radius:var(--r)}
 .body>p:first-child::first-letter{font-family:'Bodoni Moda',serif;font-weight:600;font-size:3.4rem;float:left;line-height:.8;padding:.05em .12em 0 0;color:var(--gold)}
 .empty{max-width:600px;margin:3rem auto;text-align:center;color:var(--muted)}
 .empty-left{margin:1rem 0 4rem;text-align:left;font-size:1.05rem}
@@ -504,7 +505,7 @@ async function feed(env) {
   try { posts = (await publishedPosts(env)).slice(0, 20); } catch (e) {}
   const items = posts.map((a) => {
     const link = `${SITE}/blog/${esc(a.slug)}`;
-    return `<item><title>${esc(a.title)}</title><link>${link}</link><guid isPermaLink="true">${link}</guid><pubDate>${rfc822(a.published_at)}</pubDate><category>${esc(a.tag || "Journal")}</category><description>${esc(a.excerpt || "")}</description><content:encoded>${cdata(a.body_html || "")}</content:encoded></item>`;
+    return `<item><title>${esc(a.title)}</title><link>${link}</link><guid isPermaLink="true">${link}</guid><pubDate>${rfc822(a.published_at)}</pubDate><category>${esc(a.tag || "Journal")}</category><description>${esc(a.excerpt || "")}</description><content:encoded>${cdata(String(a.body_html || "").replace(/ src="\/(?!\/)/g, ` src="${SITE}/`))}</content:encoded></item>`;
   });
   const last = posts.length ? `<lastBuildDate>${rfc822(posts[0].updated_at || posts[0].published_at)}</lastBuildDate>` : "";
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -770,6 +771,7 @@ async function api(request, env, url) {
       return await saveArticle(env, await request.json(), null);
     }
   }
+  if (p === "/api/articles/photos" && method === "POST") return await uploadPhoto(request, env);
   let m;
   if (m = p.match(/^\/api\/articles\/(\d+)$/)) {
     const id = parseInt(m[1]);
@@ -788,6 +790,52 @@ async function api(request, env, url) {
   return json({ error: "not found" }, 404);
 }
 __name(api, "api");
+// Photos for blog posts live in the R2 bucket "after-five-blog-photos" (binding PHOTOS), not in this repo.
+// The editor shrinks each photo in the browser (longest side 2000px, JPEG, which also drops location data)
+// and posts the bytes here. Only signed-in editors get this far: the route sits under /api/articles,
+// which Cloudflare Access protects, and api() checks authed() first.
+var PHOTO_MAX_BYTES = 8 * 1024 * 1024;
+var PHOTO_TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
+function photoType(b) {
+  if (b.length > 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return "jpg";
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return "png";
+  if (b.length > 12 && String.fromCharCode(b[0], b[1], b[2], b[3]) === "RIFF" && String.fromCharCode(b[8], b[9], b[10], b[11]) === "WEBP") return "webp";
+  return "";
+}
+__name(photoType, "photoType");
+async function uploadPhoto(request, env) {
+  if (!env.PHOTOS) return json({ ok: false, error: "Photo uploads aren\u2019t switched on for this site yet (no PHOTOS bucket)." }, 503);
+  const len = parseInt(request.headers.get("content-length") || "0");
+  if (len > PHOTO_MAX_BYTES) return json({ ok: false, error: "That photo is too big. Try one under 8 MB." }, 413);
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (!bytes.length) return json({ ok: false, error: "No photo was sent." }, 400);
+  if (bytes.length > PHOTO_MAX_BYTES) return json({ ok: false, error: "That photo is too big. Try one under 8 MB." }, 413);
+  const ext = photoType(bytes);
+  if (!ext) return json({ ok: false, error: "That file isn\u2019t a JPEG, PNG or WebP photo." }, 415);
+  const url = new URL(request.url);
+  const name = slugify((url.searchParams.get("name") || "").replace(/\.[a-z0-9]{2,5}$/i, "")).slice(0, 50) || "photo";
+  const now = new Date();
+  const rand = Array.from(crypto.getRandomValues(new Uint8Array(4)), (x) => x.toString(16).padStart(2, "0")).join("");
+  const key = `blog/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${name}-${rand}.${ext}`;
+  await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: PHOTO_TYPES[ext], cacheControl: "public, max-age=31536000, immutable" } });
+  return json({ ok: true, url: "/photos/" + key, bytes: bytes.length });
+}
+__name(uploadPhoto, "uploadPhoto");
+// Serves /photos/<key> from R2. Each key is unique and never overwritten, so browsers and
+// Cloudflare's cache keep it for a year; the edge cache means most views don't read R2 at all.
+async function servePhoto(request, env, key, ctx) {
+  if (!env.PHOTOS || !/^blog\/\d{4}\/\d{2}\/[a-z0-9-]+\.(jpg|png|webp)$/.test(key)) return new Response("Not found", { status: 404, headers: SEC });
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const cacheKey = new Request(new URL(request.url).origin + "/photos/" + key);
+  if (cache) { const hit = await cache.match(cacheKey); if (hit) return hit; }
+  const obj = await env.PHOTOS.get(key);
+  if (!obj) return new Response("Not found", { status: 404, headers: SEC });
+  const ext = key.split(".").pop();
+  const resp = new Response(obj.body, { headers: { "content-type": PHOTO_TYPES[ext], "cache-control": "public, max-age=31536000, immutable", etag: obj.httpEtag, ...SEC } });
+  if (cache) { const put = cache.put(cacheKey, resp.clone()); if (ctx && ctx.waitUntil) ctx.waitUntil(put); else await put; }
+  return resp;
+}
+__name(servePhoto, "servePhoto");
 // Classification and checked date live in columns added by migrations/0001_editorial_fields.sql.
 // Until that migration runs, posts still save; only these two fields are skipped.
 async function saveEditorial(env, id, kind, verified) {
@@ -885,6 +933,10 @@ function adminHtml({ access = false, email = "" } = {}) {
   #msg{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:10;width:min(560px,calc(100% - 32px));box-shadow:0 12px 30px rgba(20,18,16,.15)}
   .msg.err{background:#FBE4EA;color:#A3123F}.msg.ok{background:#E3F2E8;color:#1A6B3E}
   .muted{color:var(--muted);font-size:.86rem}.empty-list{padding:2rem;text-align:center;background:#fff;border-radius:14px}
+  .up-row{display:flex;gap:.5rem}.up-row input{min-width:0}.btn-sm{padding:.55em 1em;font-size:.85rem;flex-shrink:0}
+  .cover-thumb{display:block;margin-top:.5rem;max-width:100%;max-height:120px;border-radius:10px;border:1px solid var(--line)}
+  .lbl-row{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}.lbl-row label{margin-bottom:.4rem}
+  .preview .photo{margin:1.2rem 0}.preview .photo img{display:block;width:100%;height:auto;border-radius:10px}
   .cheats{display:flex;flex-wrap:wrap;gap:.4rem 1rem;font-size:.8rem;color:var(--muted);margin:.4rem 0 0}.cheats code{background:#fff;border:1px solid var(--line);border-radius:6px;padding:.05em .4em}
   </style></head><body>
   <main class="admin"${access ? ' data-auth="access"' : ""}>
@@ -924,14 +976,15 @@ function adminHtml({ access = false, email = "" } = {}) {
         <div class="row3">
           <div class="field"><label for="f_kind">Label <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></label><select id="f_kind"><option value="">No label</option>${Object.entries(KINDS).map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select><p class="help">Only pick Hands-on tested if you&rsquo;ve used it yourself.</p></div>
           <div class="field"><label for="f_verified">Prices checked on <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></label><input id="f_verified" type="date"><p class="help">Shown in a &ldquo;What it costs&rdquo; block.</p></div>
-          <div class="field"><label for="f_cover">Cover image <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></label><input id="f_cover" placeholder="/assets/your-screenshot.jpg"><p class="help">A real screenshot or photo saved in the site&rsquo;s assets folder.</p></div>
+          <div class="field"><label for="f_cover">Cover photo <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></label><div class="up-row"><input id="f_cover" placeholder="Upload a photo, or paste /assets/..."><button type="button" class="btn btn-ghost btn-sm" id="btnCover">Upload</button></div><img id="coverThumb" class="cover-thumb" alt="" hidden><p class="help">A real screenshot or photo. It&rsquo;s shrunk to web size before it uploads.</p></div>
         </div>
         <div class="split">
-          <div class="field"><label for="f_body">Post</label><textarea id="f_body" placeholder="Start writing. Leave a blank line between paragraphs."></textarea>
-            <div class="cheats"><span><code>**bold**</code></span><span><code>*italic*</code></span><span><code>## Heading</code></span><span><code>&gt; Quote</code></span><span><code>- List item</code></span><span><code>[link](https://...)</code></span></div>
+          <div class="field"><div class="lbl-row"><label for="f_body">Post</label><button type="button" class="link" id="btnPhoto">+ Add a photo</button></div><textarea id="f_body" placeholder="Start writing. Leave a blank line between paragraphs."></textarea>
+            <div class="cheats"><span><code>**bold**</code></span><span><code>*italic*</code></span><span><code>## Heading</code></span><span><code>&gt; Quote</code></span><span><code>- List item</code></span><span><code>[link](https://...)</code></span><span><code>![what the photo shows](/photos/...)</code></span></div>
             <div class="cheats"><span>Optional blocks:</span><span><code>::: summary</code></span><span><code>::: costs</code></span><span><code>::: for</code></span><span><code>::: skip</code></span><span><code>::: before</code></span><span><code>::: verdict</code></span><span><code>::: sources</code></span><span><code>::: disclosure</code></span><span>then your text, then <code>:::</code></span></div></div>
           <div class="field"><label>Preview</label><div class="preview body" id="prev"></div></div>
         </div>
+        <input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden>
         <div class="bar">
           <button class="btn btn-dark" id="btnPublish">Publish</button>
           <button class="btn btn-ghost" id="btnDraft">Save draft</button>
@@ -951,13 +1004,14 @@ async function adminPage(request, env) {
 }
 __name(adminPage, "adminPage");
 var worker_default = {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     let p = url.pathname;
     if (/^\/blog(\/|\.html|$)/.test(p)) p = p.replace("/blog", "/journal");
     try {
       if (p.startsWith("/api/")) return await api(request, env, url);
       if (p === "/admin" || p === "/admin/") return await adminPage(request, env);
+      if (p.startsWith("/photos/") && (request.method === "GET" || request.method === "HEAD")) return await servePhoto(request, env, p.slice(8), ctx);
       if (p === "/about" || p === "/about/") return aboutPage();
       if (p === "/") return await homePage(request, env);
       if (p === "/sitemap.xml") return await sitemap(env);
