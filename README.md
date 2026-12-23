@@ -27,9 +27,19 @@ Optional blocks for reviews and explainers: start a line with `::: summary`, `::
 
 The editor's **Label** and **Prices checked on** fields use the columns in `migrations/0001_editorial_fields.sql`. That change was applied to the live database on 24 Nov 2026; don't run it again.
 
-**Publishing is a human step.** Anything that isn't live shows as "Needs review" at the top of the editor's list. Only someone signed in to `/admin` can make a post live, by pressing **Approve & publish** and confirming. Studio, n8n or any other tool that writes to the `articles` table should only ever save `status='draft'`. The editor records when each post was approved and when it was taken down, in the columns from `migrations/0002_approval_fields.sql`. Run that file once on the live database (the command is at the top of the file). Until you do, posts still save and publish, and the editor shows a reminder.
+**Publishing is a human step.** Anything that isn't live shows as "Needs review" at the top of the editor's list. A post goes live only when Emma approves it: either signed in to `/admin`, by pressing **Approve & publish** and confirming, or in Studio, by pressing **Publish on website** and confirming (see [Posting from Studio](#posting-from-studio)). n8n or any other tool that writes to the `articles` table should only ever save `status='draft'`. The editor records when each post was approved and when it was taken down, in the columns from `migrations/0002_approval_fields.sql`. Run that file once on the live database (the command is at the top of the file). Until you do, posts still save and publish, and the editor shows a reminder.
 
 **RSS:** published posts are at `/feed.xml` (also `/rss.xml`, `/feed` and `/rss`), newest 20, with the full text. Pages link to it in their `<head>`, and the footer links to it.
+
+## Posting from Studio
+
+Studio (studio.afterfivefounder.com) writes the weekly post on its **Blog** page and saves it here through `StudioBlog`, a named entry point exported by `worker.js`. Only Workers in this Cloudflare account with a service binding to it can call it (Studio's `wrangler.jsonc` has `BLOG` → `after-five-founder`, entrypoint `StudioBlog`); it has no web address, so it needs no password.
+
+- `save(post, { publish })` creates or updates a post with the same checks, formatter and approval record as the editor. Drafts stay drafts; `publish: true` makes it live and records `approved_by='studio'`.
+- A live post is never taken down from Studio: saving it as a draft is refused. Unpublishing and deleting stay in `/admin`.
+- `get(id)` returns a post's current status, so Studio shows changes made in the editor.
+
+Deploy this Worker before Studio when the entry point changes. Its tests run with the others: `node --test tests/*.test.mjs` (Node 22 or later).
 
 ## Keeping software prices up to date
 
