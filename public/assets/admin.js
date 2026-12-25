@@ -83,6 +83,7 @@
     $("f_kind").value = a.kind || "";
     $("f_verified").value = a.verified_at || "";
     $("f_cover").value = a.cover_url || "";
+    showCover();
     setStatus(a.status || "");
     renderPreview();
     dirty = false;
@@ -151,6 +152,93 @@
     $("prev").innerHTML = mdToHtml($("f_body").value) || '<p class="muted">Your post will appear here as you type.</p>';
     $("slugHint").textContent = "afterfivefounder.com/blog/" + (slugify($("f_slug").value) || slugify($("f_title").value) || "…");
   }
+
+  // Photos. Each one is shrunk in the browser (longest side 2000px, JPEG at 82%) before it uploads,
+  // so a 6 MB phone photo goes up as roughly 300-600 KB. Re-drawing it also drops the camera's
+  // hidden details, such as where the photo was taken. It's stored in Cloudflare R2 and served from /photos/.
+  var MAX_SIDE = 2000, QUALITY = 0.82;
+  var photoTarget = "body";
+
+  function showCover() {
+    var u = $("f_cover").value.trim(), t = $("coverThumb");
+    if (/^\/[^\/]/.test(u)) { t.src = u; t.hidden = false; } else { t.hidden = true; t.removeAttribute("src"); }
+  }
+  function decode(file) {
+    if (window.createImageBitmap) {
+      return createImageBitmap(file, { imageOrientation: "from-image" }).catch(function () { return createImageBitmap(file); }).catch(function () { return viaImg(file); });
+    }
+    return viaImg(file);
+  }
+  function viaImg(file) {
+    return new Promise(function (ok, fail) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () { ok(im); };
+      im.onerror = function () { URL.revokeObjectURL(url); fail(new Error("decode")); };
+      im.src = url;
+    });
+  }
+  function shrink(file) {
+    return decode(file).then(function (src) {
+      var w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
+      var k = Math.min(1, MAX_SIDE / Math.max(w, h));
+      var c = document.createElement("canvas");
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      var g = c.getContext("2d");
+      g.fillStyle = "#fff"; // transparent PNGs get a white background rather than black
+      g.fillRect(0, 0, c.width, c.height);
+      g.imageSmoothingQuality = "high";
+      g.drawImage(src, 0, 0, c.width, c.height);
+      if (src.close) src.close();
+      return new Promise(function (ok, fail) {
+        c.toBlob(function (b) { b ? ok(b) : fail(new Error("encode")); }, "image/jpeg", QUALITY);
+      });
+    });
+  }
+  function uploadPhoto(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) { flash("That file isn’t a photo. Use a JPEG, PNG or WebP.", false); return; }
+    var btns = [$("btnPhoto"), $("btnCover")];
+    btns.forEach(function (b) { b.disabled = true; });
+    flash("Uploading your photo…", true);
+    var name = file.name.replace(/\.[^.]+$/, "");
+    shrink(file).then(function (blob) {
+      return api("/api/articles/photos?name=" + encodeURIComponent(name), { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob });
+    }, function () {
+      return { ok: false, error: "This browser can’t open that photo. If it’s from an iPhone (HEIC), export it as a JPEG first, or upload it from Safari." };
+    }).then(function (d) {
+      if (d.httpStatus === 401) { flash(ACCESS ? "Your sign-in has expired. Reload the page to get a new email code, then try again." : "You’ve been signed out. Sign in again, then upload.", false); return; }
+      if (!d.ok) { flash(d.error || "Upload failed.", false); return; }
+      if (photoTarget === "cover") {
+        $("f_cover").value = d.url;
+        showCover();
+        flash("Cover photo added. Save the post to keep it.", true);
+      } else {
+        insertPhoto(d.url);
+        flash("Photo added. Replace the highlighted words with what the photo shows, for people using screen readers.", true);
+      }
+      dirty = true;
+      renderPreview();
+    }).then(function () { btns.forEach(function (b) { b.disabled = false; }); });
+  }
+  // Put ![describe this photo](url) on its own line at the cursor and select the description to type over.
+  function insertPhoto(url) {
+    var ta = $("f_body"), v = ta.value, at = ta.selectionEnd || v.length; // no cursor yet: add it at the end
+    var nl = v.indexOf("\n", at);
+    if (at > 0 && v[at - 1] !== "\n") at = nl === -1 ? v.length : nl; // after the current paragraph line
+    var alt = "Describe what the photo shows";
+    var before = v.slice(0, at), after = v.slice(at);
+    var pre = !before ? "" : /\n\n$/.test(before) ? "" : /\n$/.test(before) ? "\n" : "\n\n";
+    var post = !after ? "\n" : /^\n\n/.test(after) ? "" : /^\n/.test(after) ? "\n" : "\n\n";
+    var line = "![" + alt + "](" + url + ")";
+    ta.value = before + pre + line + post + after;
+    var start = before.length + pre.length + 2;
+    ta.focus();
+    ta.setSelectionRange(start, start + alt.length);
+  }
+  $("btnPhoto").addEventListener("click", function () { photoTarget = "body"; $("photoFile").click(); });
+  $("btnCover").addEventListener("click", function () { photoTarget = "cover"; $("photoFile").click(); });
+  $("photoFile").addEventListener("change", function () { var f = this.files[0]; this.value = ""; uploadPhoto(f); });
+  $("f_cover").addEventListener("change", showCover);
 
   // wire up
   if (!ACCESS) {

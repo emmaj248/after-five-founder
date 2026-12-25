@@ -3,6 +3,7 @@
 // Loaded as a classic script in the browser and imported by worker.js; it sets globalThis.AFMD.
 //
 //   **bold**  *italic*  ## Heading  > Quote  - List item  [link](https://...)
+//   ![What the photo shows](/photos/...)   a photo, on its own line (site-hosted images only)
 //
 // Optional blocks (use only where they help; personal posts don't need any):
 //   ::: summary     The 60-second version
@@ -55,6 +56,13 @@
       });
   }
   function isList(l) { return /^[-*]\s+/.test(l); }
+  // A photo on its own line: ![alt text](/photos/...). Only site-hosted images (the CSP blocks other hosts).
+  var IMG = /^!\[([^\]]*)\]\((\/[^\/\s)][^\s)]*)\)\s*$/;
+  function isImg(l) { return IMG.test(l.trim()); }
+  function img(l) {
+    var m = l.trim().match(IMG);
+    return '<figure class="photo"><img src="' + esc(m[2]).replace(/'/g, "&#39;") + '" alt="' + esc(m[1].trim()) + '" loading="lazy" decoding="async"></figure>';
+  }
   function isFence(l) { return /^:::/.test(l); }
 
   function mdToHtml(md, opts) {
@@ -81,6 +89,7 @@
         out.push('<blockquote class="pull">' + inline(buf.join(" ")) + "</blockquote>");
         continue;
       }
+      if (isImg(ln)) { out.push(img(ln)); i++; continue; }
       if (isList(ln)) {
         buf = [];
         while (i < lines.length && isList(lines[i])) { buf.push("<li>" + inline(lines[i].replace(/^[-*]\s+/, "").trim()) + "</li>"); i++; }
@@ -88,7 +97,7 @@
         continue;
       }
       buf = [];
-      while (i < lines.length && lines[i].trim() && lines[i].indexOf("## ") !== 0 && lines[i].indexOf("### ") !== 0 && lines[i].indexOf("> ") !== 0 && !isList(lines[i]) && !isFence(lines[i])) { buf.push(lines[i].trim()); i++; }
+      while (i < lines.length && lines[i].trim() && lines[i].indexOf("## ") !== 0 && lines[i].indexOf("### ") !== 0 && lines[i].indexOf("> ") !== 0 && !isList(lines[i]) && !isFence(lines[i]) && !isImg(lines[i])) { buf.push(lines[i].trim()); i++; }
       if (!buf.length) { out.push("<p>" + inline(ln.trim()) + "</p>"); i++; continue; }
       out.push("<p>" + inline(buf.join(" ")) + "</p>");
     }
@@ -97,7 +106,7 @@
 
   // Plain text for summaries and read time (drops block fences and markup).
   function plain(md) {
-    return String(md || "").replace(/^:::.*$/gm, "").replace(/[*#>`]/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+    return String(md || "").replace(/^:::.*$/gm, "").replace(/^\s*!\[[^\]]*\]\([^)]*\)\s*$/gm, "").replace(/[*#>`]/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
   }
 
   root.AFMD = { mdToHtml: mdToHtml, inline: inline, esc: esc, plain: plain, BLOCKS: BLOCKS, KINDS: KINDS };
