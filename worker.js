@@ -4,7 +4,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 // worker.js
 import { siteHeader, siteFollow, siteFooter, siteSocials, SOCIAL_URLS, TWITTER_HANDLE } from "./chrome.js";
 import "./public/assets/md.js";
-import { TOOLS, REGIONS, toolBySlug, AI_LIMITS } from "./tools.js";
+import { TOOLS, toolBySlug, AI_LIMITS } from "./tools.js";
 import { WorkerEntrypoint } from "cloudflare:workers";
 var FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&family=Bodoni+Moda:ital,opsz,wght@1,6..96,500;1,6..96,600;1,6..96,700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css">`;
 var CSS = `
@@ -143,11 +143,6 @@ img{max-width:100%;display:block}a{color:inherit;text-decoration:none}
 .t-side .box h3{margin:0 0 .6rem;font-size:.7rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--gold-ink)}
 .t-side .box a{display:block;padding:.45rem 0;border-bottom:1px solid rgba(122,92,46,.18);font-weight:600;font-size:.95rem}
 .t-side .box a:last-child{border-bottom:0}.t-side .box a:hover{color:var(--gold-ink)}
-.regions{width:100%;border-collapse:collapse;margin-top:.8rem;font-size:.95rem}
-.regions th,.regions td{text-align:left;padding:.6rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}
-.regions th{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.rg{display:inline-block;font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:.35em .75em;border-radius:100px;background:var(--blush);color:var(--gold-ink);white-space:nowrap}
-.rg.on{background:var(--gold-ink);color:#fff}
 @media(max-width:860px){.t-body{grid-template-columns:1fr}.t-side{position:static}.t-two{grid-template-columns:1fr}}
 /* software stack calculator */
 .st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:1.4rem;align-items:start;padding-bottom:3rem}
@@ -341,7 +336,7 @@ async function articlePage(env, slug) {
         <a href="https://www.facebook.com/sharer/sharer.php?u=${enc(url)}" target="_blank" rel="noopener">Facebook</a>
         <a href="mailto:?subject=${enc(a.title)}&amp;body=${enc(url)}">Email</a>
         <button type="button" data-copy="${escAttr(url)}">Copy link</button></div>
-      <aside class="author"><img src="/assets/emma-about.jpg" alt="" width="76" height="76"><div><p class="n">Written by Emma</p><p>Founder of After Five. I grew up in New Zealand, moved to the US more than a decade ago, and have built a career at the intersection of business and technology. <a href="/about">More about me &rarr;</a></p></div></aside>
+      <aside class="author"><img src="/assets/emma-about.jpg" alt="" width="76" height="76"><div><p class="n">Written by Emma</p><p>Founder of After Five. I&rsquo;ve built my career at the intersection of business and technology. <a href="/about">More about me &rarr;</a></p></div></aside>
     </div></article>
     <section class="more-wrap"><div class="wrap">
       ${related.length ? `<h2 class="serif">Keep <em>reading.</em></h2><div class="posts" style="padding-bottom:0">${related.map(postCard).join("")}</div>` : ""}
@@ -378,11 +373,6 @@ function toolsIndex() {
   return htmlResp(layout({ title: "Free small business calculators — After Five Founder", desc: "Free calculators for start-up costs, product pricing, running costs, hiring, going digital, going full-time and your software subscriptions.", body, active: "resources", canonical: SITE + "/tools", head: ld }));
 }
 __name(toolsIndex, "toolsIndex");
-function regionTable() {
-  const rows = Object.entries(REGIONS).map(([k, r]) => `<tr><td>${esc(r.name)}</td><td><span class="rg${r.status === "available" ? " on" : ""}">${r.status === "available" ? "Available" : "Not yet"}</span></td><td>${r.status === "available" ? esc(r.note) : "Coming once the figures are checked against official sources. Until then, you can type your own rates into the calculator."}</td></tr>`).join("");
-  return `<h2>Which countries it works for</h2><table class="regions"><thead><tr><th>Region</th><th>Status</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table>`;
-}
-__name(regionTable, "regionTable");
 function toolPage(t) {
   const li = (a) => a.map((x) => `<li>${esc(x)}</li>`).join("");
   const others = TOOLS.filter((x) => x.slug !== t.slug);
@@ -402,7 +392,6 @@ function toolPage(t) {
         <h2>How it&rsquo;s calculated</h2><ol>${li(t.how)}</ol>
         <div class="t-two"><div><h3>Included</h3><ul>${li(t.includes)}</ul></div><div><h3>Not included</h3><ul>${li(t.excludes)}</ul></div></div>
         <div class="t-limit"><b>Good to know</b>${esc(t.limits)}</div>
-        ${t.regional ? regionTable() : ""}
         <p style="margin-top:2rem;font-size:.9rem;color:var(--muted)">Indicative figures for planning, not financial, tax or legal advice.${t.standalone ? "" : " Your entries save in this browser only, and you can export them to Excel."}</p>
         ${t.standalone ? "" : `<p style="margin-top:1.4rem"><a class="btn btn-dark" href="${toolAppHref(t)}">Open the calculator &rarr;</a></p>`}
       </div>
@@ -561,7 +550,7 @@ function aboutPage() {
       <div>
         <span class="mono eyebrow">About \xB7 After Five</span>
         <h1 class="serif">Hi, I\u2019m Emma.</h1>
-        <p>I grew up in New Zealand and moved to the US more than a decade ago. Since then, I\u2019ve built a career working at the intersection of business and technology.</p>
+        <p>I\u2019ve spent more than a decade building a career at the intersection of business and technology.</p>
       </div>
       <img src="/assets/emma-about.jpg" alt="Emma, founder of After Five" width="615" height="512">
     </header>

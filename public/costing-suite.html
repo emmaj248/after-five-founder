@@ -226,7 +226,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
     <p class="eyebrow">Costing Suite</p>
     <h1>Know your numbers <em>before you commit.</em></h1>
     <p class="lead">Costing is the most overlooked part of business planning — so here are six honest calculators to get it right — from your first start-up costs to the big question: can you afford to go full-time? Work through the one you need; each totals live, saves in your browser, and exports to Excel.</p>
-    <p class="region-note">Works in any currency: amounts show with a $ sign and exports are labelled NZD. The New employee calculator starts with a New Zealand ACC levy rate you can edit, and you add your own leave costs. Results are indicative, not financial, tax or payroll advice. <a href="/tools" style="color:var(--gold-ink);font-weight:600">See how each calculator works &rarr;</a></p>
+    <p class="region-note">Works in any country and currency: amounts show with a $ sign, and you enter your own rates. In the New employee calculator you add your employer payroll taxes and leave costs yourself. Results are indicative, not financial, tax or payroll advice. <a href="/tools" style="color:var(--gold-ink);font-weight:600">See how each calculator works &rarr;</a></p>
   </div>
 </section>
 
@@ -353,7 +353,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
 
   <!-- ===== NEW EMPLOYEE ===== -->
   <section class="pane" data-pane="emp">
-    <div class="pane-intro"><h2>The <em>true cost</em> of a new hire.</h2><p>A wage is never the whole story. Add ACC, the leave you pay for and the extras to see what an employee really costs you.</p><a class="how-link" href="/tools/new-employee-cost#how">How this is calculated &rarr;</a></div>
+    <div class="pane-intro"><h2>The <em>true cost</em> of a new hire.</h2><p>A wage is never the whole story. Add employer taxes, the leave you pay for and the extras to see what an employee really costs you.</p><a class="how-link" href="/tools/new-employee-cost#how">How this is calculated &rarr;</a></div>
     <div class="calc-grid">
       <div>
         <div class="panel">
@@ -365,9 +365,9 @@ h1,h2,h3{text-wrap:balance;margin:0}
             <div class="field" id="emp-salary-f" style="display:none"><label>Annual salary</label><div class="inp"><i>$</i><input id="emp-salary" type="number" min="0" step="500" value="55000"></div></div>
             <div class="field"><label>Hours / week</label><div class="inp"><input id="emp-hours" type="number" min="1" max="80" step="1" value="40"></div></div>
           </div>
-          <div class="subhead">Employer levies <span style="text-transform:none;letter-spacing:0;font-weight:500">(NZ default — edit for your situation)</span></div>
+          <div class="subhead">Employer payroll taxes <span style="text-transform:none;letter-spacing:0;font-weight:500">(what you pay on top of the wage)</span></div>
           <div class="fields">
-            <div class="field"><label>ACC / levies</label><div class="inp suffix"><input id="emp-acc" type="number" min="0" step="0.01" value="0.67"><i>%</i></div></div>
+            <div class="field"><label>Payroll taxes &amp; levies <span class="sub">your rate, % of wages</span></label><div class="inp suffix"><input id="emp-acc" type="number" min="0" step="0.01" value="0"><i>%</i></div></div>
           </div>
           <div class="subhead">Leave costs <span style="text-transform:none;letter-spacing:0;font-weight:500">(per year)</span></div>
           <p class="leave-help">Add each type of leave you&rsquo;ll pay for, as a yearly dollar amount. If paid leave already sits inside the 52 weeks of wages above, only add the extra it costs you, like cover while they&rsquo;re away or holiday pay paid out on top.</p>
@@ -394,7 +394,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
         </div>
         <div class="brk" id="emp-brk"></div>
         <div class="insight" id="emp-insight" hidden></div>
-        <p class="disclaimer">Indicative only — not payroll or tax advice. The ACC rate is a NZ default; check it, and your leave costs under the Holidays Act, with ACC, Employment New Zealand or your accountant.</p>
+        <p class="disclaimer">Indicative only — not payroll or tax advice. Rates and leave rules vary by country and state; check yours with your payroll provider, tax authority or accountant.</p>
         <button type="button" class="reset" data-reset="emp">Reset</button>
       </div></div>
     </div>
@@ -442,7 +442,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
           <div class="subhead" style="margin-top:.2rem;padding-top:0;border-top:0">The pay you'd replace</div>
           <div class="fields">
             <div class="field"><label>Take-home pay <span class="sub">per month</span></label><div class="inp"><i>$</i><input id="lp-pay" type="number" min="0" step="50"></div></div>
-            <div class="field"><label>Benefits you'd lose <span class="sub">KiwiSaver, insurance, phone…</span></label><div class="inp"><i>$</i><input id="lp-ben" type="number" min="0" step="50"></div></div>
+            <div class="field"><label>Benefits you'd lose <span class="sub">retirement, health insurance, phone…</span></label><div class="inp"><i>$</i><input id="lp-ben" type="number" min="0" step="50"></div></div>
           </div>
           <div class="subhead">The business, each month</div>
           <div class="fields">
@@ -551,16 +551,19 @@ h1,h2,h3{text-wrap:balance;margin:0}
       {id:3,cat:'Software',desc:'Software & subscriptions',mo:120},
       {id:4,cat:'Utilities',desc:'Power, internet & phone',mo:300}
     ]},
-    emp:{basis:'hourly', hourly:26, salary:55000, hours:40, acc:0.67, setup:1000, other:600, lnid:1, leave:[]},
+    emp:{basis:'hourly', hourly:26, salary:55000, hours:40, acc:0, setup:1000, other:600, lnid:1, leave:[]},
     leap:{pay:4500, ben:500, costs:2000, start:8000, runway:12, spread:false, buf:20, margin:60, avg:0}
   };}
   var S=load()||defaults();
-  // Older saved work had KiwiSaver and a fixed holiday %: drop those and start an empty leave list.
+  // Older saved work had a retirement % and a fixed holiday %: drop those and start an empty leave list.
   if(!S.emp.leave){ S.emp.leave=[]; S.emp.lnid=1; } delete S.emp.ks; delete S.emp.hol;
+  // Older saved work started from a country-specific levy rate; clear it so people enter their own.
+  if(S.emp.acc===0.67) S.emp.acc=0;
+  S.emp.leave.forEach(function(r){ if(r.type==='Family violence leave'||r.type==='Alternative holidays') r.type='Other leave'; if(r.type==='Annual leave') r.type='Vacation'; });
   function load(){ try{var s=localStorage.getItem(LSKEY);if(!s)return null;var o=JSON.parse(s);if(!o||!o.startup)return null;return o;}catch(e){return null;} }
   function save(){ try{localStorage.setItem(LSKEY,JSON.stringify(S));}catch(e){} }
-  function money(n){ n=Math.round(+n||0); return '$'+n.toLocaleString('en-NZ'); }
-  function money2(n){ n=Math.round((+n||0)*100)/100; return '$'+n.toLocaleString('en-NZ',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function money(n){ n=Math.round(+n||0); return '$'+n.toLocaleString('en-US'); }
+  function money2(n){ n=Math.round((+n||0)*100)/100; return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
   function num(v){ v=parseFloat(v); return isNaN(v)?0:Math.max(0,v); }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function $(sel,root){ return (root||document).querySelector(sel); }
@@ -658,7 +661,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
   }
 
   // ---- Employee ----
-  var LEAVE_TYPES=['Annual leave','Public holidays','Sick leave','Bereavement leave','Family violence leave','Parental leave','Alternative holidays','Cover while away','Other leave'];
+  var LEAVE_TYPES=['Vacation','Public holidays','Sick leave','Parental leave','Bereavement leave','Cover while away','Other leave'];
   function leaveTotal(){ return S.emp.leave.reduce(function(a,r){return a+(+r.amt||0);},0); }
   function buildLeave(){
     var rowsEl=el('leave','data-rows'); rowsEl.innerHTML='';
@@ -694,7 +697,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
     $('#emp-load').textContent=Math.round(load)+'%';
     $('#emp-brk').innerHTML=
       '<div class="brk-row"><span class="lbl">Gross wage</span><span class="amt">'+money(gross)+'</span></div>'+
-      '<div class="brk-row"><span class="lbl">ACC / levies ('+ (e.acc||0) +'%)</span><span class="amt">'+money(gross*e.acc/100)+'</span></div>'+
+      '<div class="brk-row"><span class="lbl">Payroll taxes ('+ (e.acc||0) +'%)</span><span class="amt">'+money(gross*e.acc/100)+'</span></div>'+
       e.leave.filter(function(r){return (+r.amt||0)>0;}).map(function(r){return '<div class="brk-row"><span class="lbl">'+esc(r.type)+(r.desc?' · '+esc(r.desc):'')+'</span><span class="amt">'+money(+r.amt||0)+'</span></div>';}).join('')+
       '<div class="brk-row"><span class="lbl">Other annual</span><span class="amt">'+money(e.other)+'</span></div>'+
       '<div class="brk-row"><span class="lbl">One-off setup</span><span class="amt">'+money(e.setup)+'</span></div>';
@@ -778,7 +781,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
       b.addEventListener('click',function(){ var st=S[tab]; var o={id:st.nid++,cat:item[0],desc:item[1]}; o[amtKey]=item[2]; st.rows.push(o); buildLineGrid(tab); recompute(tab); }); q.appendChild(b); }); }
   mountQuick('startup',STARTUP_QUICK); mountQuick('opex',OPEX_QUICK);
   el('leave','data-add').addEventListener('click',function(){ addLeave(); });
-  (function(){ var q=el('leave','data-quick'); ['Annual leave','Public holidays','Sick leave','Cover while away'].forEach(function(t){ var b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent='＋ '+t; b.addEventListener('click',function(){ addLeave(t); }); q.appendChild(b); }); })();
+  (function(){ var q=el('leave','data-quick'); ['Vacation','Public holidays','Sick leave','Cover while away'].forEach(function(t){ var b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent='＋ '+t; b.addEventListener('click',function(){ addLeave(t); }); q.appendChild(b); }); })();
   el('digital','data-add').addEventListener('click',function(){ S.digital.rows.push({id:S.digital.nid++,type:'recurring',desc:'',rate:0}); buildDigital(); recomputeDigital(); var inputs=el('digital','data-rows').querySelectorAll('input[type=text]'); if(inputs.length) inputs[inputs.length-1].focus(); });
   (function(){ var q=el('digital','data-quick'); DIGITAL_QUICK.forEach(function(it){ var b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent='＋ '+it[1]; b.addEventListener('click',function(){ S.digital.rows.push({id:S.digital.nid++,type:it[0],desc:it[1],rate:it[2]}); buildDigital(); recomputeDigital(); }); q.appendChild(b); }); })();
 
@@ -823,26 +826,26 @@ h1,h2,h3{text-wrap:balance;margin:0}
   function toCsv(lines){ return '﻿'+lines.map(function(r){return r.map(csvCell).join(',');}).join('\r\n'); }
   function buildExport(tab){
     var L,name;
-    if(tab==='startup'){ name='startup-costs'; L=[['Category','Description','Amount (NZD)']];
+    if(tab==='startup'){ name='startup-costs'; L=[['Category','Description','Amount']];
       S.startup.rows.forEach(function(r){L.push([r.cat,r.desc,+r.amt||0]);});
       var sub=S.startup.rows.reduce(function(a,r){return a+(+r.amt||0);},0), pct=num($('#su-bufpct').value), buf=sub*pct/100;
       L.push([]); L.push(['Subtotal','',sub]); L.push(['Contingency ('+pct+'%)','',buf]); L.push(['Total to launch','',sub+buf]); }
-    else if(tab==='opex'){ name='monthly-operating-costs'; L=[['Category','Description','Monthly (NZD)','Per year (NZD)']];
+    else if(tab==='opex'){ name='monthly-operating-costs'; L=[['Category','Description','Monthly','Per year']];
       S.opex.rows.forEach(function(r){L.push([r.cat,r.desc,+r.mo||0,(+r.mo||0)*12]);});
       var mo=S.opex.rows.reduce(function(a,r){return a+(+r.mo||0);},0);
       L.push([]); L.push(['Monthly total','',mo,'']); L.push(['Annual total','','',mo*12]); }
-    else if(tab==='bom'){ name='bill-of-materials'; L=[['Component','Qty','Unit cost (NZD)','Line cost (NZD)']];
+    else if(tab==='bom'){ name='bill-of-materials'; L=[['Component','Qty','Unit cost','Line cost']];
       S.bom.rows.forEach(function(r){L.push([r.desc,+r.qty||0,+r.unit||0,(+r.qty||0)*(+r.unit||0)]);});
       var mat=S.bom.rows.reduce(function(a,r){return a+(+r.qty||0)*(+r.unit||0);},0), labour=num($('#bom-min').value)/60*num($('#bom-rate').value), oh=num($('#bom-oh').value), unit=mat+labour+oh, m=Math.min(94.9,num($('#bom-margin').value)), price=m>0?unit/(1-m/100):unit;
       L.push([]); L.push(['Materials total','','',mat]); L.push(['Labour ('+num($('#bom-min').value)+' min @ $'+num($('#bom-rate').value)+'/hr)','','',labour]); L.push(['Overhead / packaging','','',oh]); L.push(['Cost per unit','','',unit]); L.push(['Target margin','',m+'%','']); L.push(['Suggested price','','',price]); L.push(['Profit per unit','','',price-unit]); }
     else { name='employee-cost'; var e=S.emp, weeks=52, hrsYear=e.hours*weeks, gross=e.basis==='hourly'?e.hourly*hrsYear:e.salary, onAmt=gross*e.acc/100+leaveTotal(), trueAnnual=gross+onAmt+e.other, firstYear=trueAnnual+e.setup, eff=hrsYear>0?trueAnnual/hrsYear:0;
-      L=[['Item','Value (NZD)'],['Pay basis',e.basis==='hourly'?'Hourly $'+e.hourly:'Salary'],['Hours per week',e.hours],['Gross annual wage',gross],['ACC / levies ('+e.acc+'%)',gross*e.acc/100]].concat(e.leave.map(function(r){return ['Leave: '+r.type+(r.desc?' ('+r.desc+')':''),+r.amt||0];})).concat([['Other annual',e.other],['True annual cost',trueAnnual],['One-off setup',e.setup],['First-year total',firstYear],['Effective hourly cost',Math.round(eff*100)/100],['On-cost loading',Math.round((gross>0?(trueAnnual-gross)/gross*100:0))+'%']]); }
-    if(tab==='digital'){ name='going-digital'; L=[['Type','Description','Rate (NZD)','Per year (NZD)']];
+      L=[['Item','Value'],['Pay basis',e.basis==='hourly'?'Hourly $'+e.hourly:'Salary'],['Hours per week',e.hours],['Gross annual wage',gross],['Payroll taxes & levies ('+e.acc+'%)',gross*e.acc/100]].concat(e.leave.map(function(r){return ['Leave: '+r.type+(r.desc?' ('+r.desc+')':''),+r.amt||0];})).concat([['Other annual',e.other],['True annual cost',trueAnnual],['One-off setup',e.setup],['First-year total',firstYear],['Effective hourly cost',Math.round(eff*100)/100],['On-cost loading',Math.round((gross>0?(trueAnnual-gross)/gross*100:0))+'%']]); }
+    if(tab==='digital'){ name='going-digital'; L=[['Type','Description','Rate','Per year']];
       S.digital.rows.forEach(function(r){ L.push([r.type==='recurring'?'Recurring':'One-off', r.desc, +r.rate||0, annualD(r)]); });
       var drec=S.digital.rows.filter(function(r){return r.type==='recurring';}).reduce(function(a,r){return a+(+r.rate||0);},0), done=S.digital.rows.filter(function(r){return r.type==='oneoff';}).reduce(function(a,r){return a+(+r.rate||0);},0);
       L.push([]); L.push(['Recurring total (per month)','',drec,'']); L.push(['One-off total','',done,'']); L.push(['First-year total','','',done+drec*12]); }
     if(tab==='leap'){ name='the-leap'; var e=S.leap, personal=e.pay+e.ben, startM=e.spread?e.start/e.runway:0, sub=personal+e.costs+startM, buffer=sub*e.buf/100, cover=sub+buffer, rev=cover/(e.margin/100);
-      L=[['Item','Value (NZD)'],['Take-home pay (monthly)',e.pay],['Benefits you’d lose (monthly)',e.ben],['Business running costs (monthly)',e.costs],['Start-up cost (one-off)',e.start],['Start-up spread over (months)',e.spread?e.runway:'not spread'],['Tax & safety buffer',e.buf+'%'],['To cover every month',Math.round(cover)],['Gross margin',e.margin+'%'],['SALES NEEDED per month',Math.round(rev)],['Sales needed per week',Math.round(rev/4.333)],['Sales needed per working day',Math.round(rev/21)]];
+      L=[['Item','Value'],['Take-home pay (monthly)',e.pay],['Benefits you’d lose (monthly)',e.ben],['Business running costs (monthly)',e.costs],['Start-up cost (one-off)',e.start],['Start-up spread over (months)',e.spread?e.runway:'not spread'],['Tax & safety buffer',e.buf+'%'],['To cover every month',Math.round(cover)],['Gross margin',e.margin+'%'],['SALES NEEDED per month',Math.round(rev)],['Sales needed per week',Math.round(rev/4.333)],['Sales needed per working day',Math.round(rev/21)]];
       if(e.avg>0){ L.push(['Average sale',e.avg]); L.push(['Sales (units) per month',Math.ceil(rev/e.avg)]); } }
     return {csv:toCsv(L), filename:'after-five-founder-'+name+'.csv'};
   }

@@ -475,7 +475,7 @@ section{position:relative}
         <li><a href="/costing-suite.html#leap"><b>Can I afford to go full-time?</b><span>Can I go full-time?</span></a></li>
         <li><a href="/tools/software-stack"><b>What am I really paying for software?</b><span>New &middot; Software stack</span></a></li>
       </ul>
-      <p class="tk-fine">Free, and it all runs in your browser. Each calculator saves as you go and exports to Excel. Results are indicative, not financial advice; the New employee calculator uses New Zealand payroll defaults you can edit. <a class="link-more" href="/tools">How each one works &rarr;</a></p>
+      <p class="tk-fine">Free, and it all runs in your browser. Each calculator saves as you go and exports to Excel. Results are indicative, not financial advice; you enter your own rates, so they work wherever you are. <a class="link-more" href="/tools">How each one works &rarr;</a></p>
     </div>
     <div class="calc rv" id="miniCalc">
       <div class="calc-bar"><i></i><i></i><i></i><b>Bill of materials &middot; Am I pricing this right?</b></div>
@@ -642,7 +642,7 @@ section{position:relative}
   // unit = materials + minutes/60 x rate + overhead; price = unit / (1 - margin), margin capped at 94.9%.
   var $=function(id){return document.getElementById(id);};
   if($('miniCalc')){
-    var money2=function(n){n=Math.round((+n||0)*100)/100;return '$'+n.toLocaleString('en-NZ',{minimumFractionDigits:2,maximumFractionDigits:2});};
+    var money2=function(n){n=Math.round((+n||0)*100)/100;return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});};
     var num=function(id){var v=parseFloat($(id).value);return isFinite(v)&&v>0?v:0;};
     var calc=function(){
       var mat=num('mc-mat'),lab=num('mc-min')/60*num('mc-rate'),oh=num('mc-oh'),unit=mat+lab+oh;
