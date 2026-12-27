@@ -42,4 +42,5 @@
   // Secrets (set with `npx wrangler secret put` or the dashboard, never committed):
   // ACCESS_TEAM_DOMAIN, ACCESS_AUD, ADMIN_EMAILS for email sign-in to /admin (see README),
   // or ADMIN_PASSWORD, SESSION_SECRET for the password fallback.
+  // POSTMARK_SERVER_TOKEN, MAIL_FROM, MAIL_POSTAL_ADDRESS, POSTMARK_BROADCAST_STREAM for the email list (see README, Email list).
 }

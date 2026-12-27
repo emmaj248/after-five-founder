@@ -9,6 +9,7 @@ This repo was rebuilt from what was live on 25 October 2026: the deployed Worker
 | Path | What it is |
 | --- | --- |
 | `worker.js` | The Worker. It renders the blog, About and the `/admin` blog editor, handles `/api/*` (subscribe, login, articles), and serves everything else from `public/` |
+| `mail.js` | The email list: welcome emails, emailing a blog post to subscribers and syncing unsubscribes, through Postmark. See [Email list](#email-list) |
 | `chrome.js` | The shared header, email signup strip and footer. The Worker uses it directly; `scripts/sync-chrome.mjs` copies it into the static pages |
 | `public/` | Static pages and images: home, Costing Suite, Shop, `robots.txt`, `assets/` (including the Software Stack Calculator: `stack.js` is the form, `stack-engine.js` the savings rules, `stack-catalogue.js` the plans and prices) |
 | `tools.js` | The tool list behind `/tools` and each `/tools/<name>` page: how each calculator works, its assumptions and regional settings |
@@ -41,9 +42,34 @@ Studio (studio.afterfivefounder.com) writes the weekly post on its **Blog** page
 
 - `save(post, { publish })` creates or updates a post with the same checks, formatter and approval record as the editor. Drafts stay drafts; `publish: true` makes it live and records `approved_by='studio'`.
 - A live post is never taken down from Studio: saving it as a draft is refused. Unpublishing and deleting stay in `/admin`.
-- `get(id)` returns a post's current status, so Studio shows changes made in the editor.
+- `get(id)` returns a post's current status, so Studio shows changes made in the editor, and `emailed` once it has been emailed to the list.
+- `subscribers({ limit, offset })`, `removeSubscriber(email)` and `emailPost(id, { to })` run the [Email list](#email-list). `to` sends one test copy instead of emailing everyone.
 
 Deploy this Worker before Studio when the entry point changes. Its tests run with the others: `node --test tests/*.test.mjs` (Node 22 or later).
+
+## Email list
+
+People who sign up with the form at the foot of every page are saved in the `subscribers` table. With Postmark set up, the site also:
+
+- **Welcomes new sign-ups.** A brand-new address gets one welcome email straight away. Signing up again, or after unsubscribing, sends nothing. The wording is `welcomeMessage` in `mail.js`.
+- **Emails a blog post to the list** when you press **Email to subscribers** on a live post in Studio. Each post goes out once. Studio can send you a test copy first. If a send is cut short, pressing the button again carries on after the last address sent.
+- **Keeps unsubscribes in step.** Both emails go out on Postmark's *broadcast* stream, so Postmark adds the unsubscribe link and the headers Gmail and Yahoo want, and stops mailing anyone who unsubscribes, bounces or marks it as spam. The site copies those back into `subscribers` each time Studio opens the list or a post is emailed. Removing someone in Studio does the same the other way.
+
+Studio's **Email list** page shows who has signed up. It reads the list through `StudioBlog` (see [Posting from Studio](#posting-from-studio)); there's no public page for it.
+
+Setting it up, once:
+
+1. **Database.** Run `npx wrangler d1 execute afterfive-journal --remote --file=migrations/0003_email_list.sql`. Do this before deploying.
+2. **Postmark sender.** In Postmark, verify `afterfivefounder.com` under Sender Signatures (add the DKIM and Return-Path DNS records it shows). Open your server, and under Message Streams check there is a **Broadcasts** stream (its ID is usually `broadcast`). Leave its unsubscribe handling on Postmark.
+3. **Worker secrets.** Workers & Pages → after-five-founder → Settings → Variables and Secrets, type **Secret**:
+   - `POSTMARK_SERVER_TOKEN`: the server's API token (Postmark → your server → API Tokens)
+   - `MAIL_FROM`: who it's from, such as `Emma at After Five Founder <hello@afterfivefounder.com>`
+   - `MAIL_POSTAL_ADDRESS` (recommended): a mailing address for the footer. Anti-spam laws such as CAN-SPAM expect one on newsletters; a PO box is fine
+   - `POSTMARK_BROADCAST_STREAM` (only if your stream's ID isn't `broadcast`)
+4. **Deploy** this Worker, then Studio.
+5. **Check it.** Sign up on the site with an address of yours; the welcome email should arrive. In Studio, open a live post and press **Send me a test**.
+
+Without `POSTMARK_SERVER_TOKEN` and `MAIL_FROM`, sign-ups are still saved and nothing is sent.
 
 ## Keeping software prices up to date
 
