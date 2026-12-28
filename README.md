@@ -59,7 +59,7 @@ Studio's **Email list** page shows who has signed up. It reads the list through 
 
 Setting it up, once:
 
-1. **Database.** Run `npx wrangler d1 execute afterfive-journal --remote --file=migrations/0003_email_list.sql`. Do this before deploying.
+1. **Database.** Done: `migrations/0003_email_list.sql` was applied to the live database on 28 Dec 2026. Don't run it again.
 2. **Postmark sender.** In Postmark, verify `afterfivefounder.com` under Sender Signatures (add the DKIM and Return-Path DNS records it shows). Open your server, and under Message Streams check there is a **Broadcasts** stream (its ID is usually `broadcast`). Leave its unsubscribe handling on Postmark.
 3. **Worker secrets.** Workers & Pages → after-five-founder → Settings → Variables and Secrets, type **Secret**:
    - `POSTMARK_SERVER_TOKEN`: the server's API token (Postmark → your server → API Tokens)

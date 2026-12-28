@@ -4,7 +4,7 @@
 -- unsubscribe_reason: Unsubscribed, Email bounced, Marked as spam, Removed, or Removed in Studio
 -- post_emails:        one row per blog post emailed to the list, so a post is never sent twice.
 --                     last_subscriber_id lets a send that was cut short carry on where it stopped.
--- Additive only. Run once against the live database, before deploying the Worker that uses it:
+-- Applied to the live database on 28 Dec 2026; don't run it again. It was run once with:
 --   npx wrangler d1 execute afterfive-journal --remote --file=migrations/0003_email_list.sql
 ALTER TABLE subscribers ADD COLUMN welcomed_at TEXT;
 ALTER TABLE subscribers ADD COLUMN unsubscribed_at TEXT;
