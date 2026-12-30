@@ -6,6 +6,7 @@ import { siteHeader, siteFollow, siteFooter, siteSocials, SOCIAL_URLS, TWITTER_H
 import "./public/assets/md.js";
 import { TOOLS, REGIONS, toolBySlug, AI_LIMITS } from "./tools.js";
 import { WorkerEntrypoint } from "cloudflare:workers";
+import { sendWelcome, listSubscribers, removeSubscriber, emailPost, postEmailStatus, mailReady } from "./mail.js";
 var FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&family=Bodoni+Moda:ital,opsz,wght@1,6..96,500;1,6..96,600;1,6..96,700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css">`;
 var CSS = `
 :root{--gold:#B0894E;--gold-ink:#7A5C2E;--muted:#6B625A;--ink:#1A1512;--warm:#FAF8F4;--blush:#EDE6D9;--cream:#F2ECE1;--line:#EADFD2;--r:22px}
@@ -718,7 +719,7 @@ async function rateOk(env, key, limit, windowSec) {
   }
 }
 __name(rateOk, "rateOk");
-async function api(request, env, url) {
+async function api(request, env, url, ctx) {
   const p = url.pathname, method = request.method;
   const secure = url.protocol === "https:" ? " Secure;" : "";
   if (p === "/api/login" && method === "POST") {
@@ -749,10 +750,18 @@ async function api(request, env, url) {
     if (b.company) return json({ ok: true });
     const email = (b.email || "").trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) return json({ ok: false, error: "Please enter a valid email." }, 400);
+    let added = false;
     try {
-      await env.DB.prepare(`INSERT INTO subscribers (email,source,created_at) VALUES (?,?,?) ON CONFLICT(email) DO NOTHING`).bind(email, (b.source || "site").slice(0, 40), (/* @__PURE__ */ new Date()).toISOString()).run();
+      const r = await env.DB.prepare(`INSERT INTO subscribers (email,source,created_at) VALUES (?,?,?) ON CONFLICT(email) DO NOTHING`).bind(email, (b.source || "site").slice(0, 40), (/* @__PURE__ */ new Date()).toISOString()).run();
+      added = !!(r && r.meta && r.meta.changes);
     } catch (e) {
       return json({ ok: false, error: "Something went wrong. Please try again." }, 500);
+    }
+    // Only a brand-new address gets the welcome email (see mail.js). Someone who signs up again, or who
+    // unsubscribed before, gets nothing, so nobody can use this form to email someone else repeatedly.
+    if (added && mailReady(env)) {
+      const welcome = sendWelcome(env, email);
+      if (ctx && ctx.waitUntil) ctx.waitUntil(welcome); else await welcome;
     }
     return json({ ok: true });
   }
@@ -1009,7 +1018,7 @@ var worker_default = {
     let p = url.pathname;
     if (/^\/blog(\/|\.html|$)/.test(p)) p = p.replace("/blog", "/journal");
     try {
-      if (p.startsWith("/api/")) return await api(request, env, url);
+      if (p.startsWith("/api/")) return await api(request, env, url, ctx);
       if (p === "/admin" || p === "/admin/") return await adminPage(request, env);
       if (p.startsWith("/photos/") && (request.method === "GET" || request.method === "HEAD")) return await servePhoto(request, env, p.slice(8), ctx);
       if (p === "/about" || p === "/about/") return aboutPage();
@@ -1075,7 +1084,26 @@ var StudioBlog = class extends WorkerEntrypoint {
   async get(id) {
     const n = Number(id);
     if (!Number.isSafeInteger(n) || n < 1) return null;
-    return await studioPost(this.env, n);
+    const post = await studioPost(this.env, n);
+    if (post) post.emailed = await postEmailStatus(this.env, n);
+    return post;
+  }
+  // The email list (mail.js). Studio shows it on its Email list page and emails live posts from the Blog page.
+  async subscribers({ limit = 100, offset = 0 } = {}) {
+    try {
+      return await listSubscribers(this.env, { limit, offset });
+    } catch (e) {
+      return { ok: false, status: 503, error: "The website couldn't load the email list. If this is new, run migrations/0003_email_list.sql." };
+    }
+  }
+  async removeSubscriber(email) {
+    return await removeSubscriber(this.env, email);
+  }
+  // to: send one test copy to this address instead of the list.
+  async emailPost(id, { to = "" } = {}) {
+    const n = Number(id);
+    if (!Number.isSafeInteger(n) || n < 1) return { ok: false, status: 400, error: "Unknown website post." };
+    return await emailPost(this.env, n, { to });
   }
 };
 __name(StudioBlog, "StudioBlog");
