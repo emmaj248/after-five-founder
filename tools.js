@@ -3,16 +3,8 @@
 // live in public/costing-suite.html (the six costing tools) and public/assets/stack.js
 // (Software Stack, with its rules in stack-engine.js and prices in stack-catalogue.js). If a formula changes there, update "how" here too.
 //
-// Regions: every tool except New employee is currency-neutral. New employee ships with
-// New Zealand defaults only. Other regions stay "not yet available" until their payroll
-// figures are checked against an official source; never fill them in from memory.
-
-export const REGIONS = {
-  NZ: { name: "New Zealand", status: "available", note: "ACC levy 0.67% as an editable default. Leave costs are entered by you, line by line. Check the ACC rate with ACC and your leave obligations with Employment New Zealand before relying on them." },
-  US: { name: "United States", status: "planned" },
-  AU: { name: "Australia", status: "planned" },
-  UK: { name: "United Kingdom", status: "planned" }
-};
+// Every tool is country- and currency-neutral: amounts show with a $ sign, and any tax,
+// levy or leave figure is entered by the user. Don't add country-specific defaults.
 
 export const TOOLS = [
   {
@@ -26,7 +18,7 @@ export const TOOLS = [
     needs: ["A list of one-off costs: registration and legal, website and setup, equipment, branding, opening stock, deposits", "A rough amount for each (quotes beat guesses)", "How much buffer you want for surprises (it starts at 10%)"],
     how: ["Subtotal = the sum of every line you add.", "Contingency = subtotal × your buffer %.", "Total to launch = subtotal + contingency.", "It also tells you which category is the biggest slice."],
     includes: ["Every one-off cost you enter", "A percentage buffer on top"],
-    excludes: ["Monthly running costs (use Monthly operating)", "Your own living costs while you get going (use Can I go full-time?)", "Tax, GST/VAT/sales tax and financing costs"],
+    excludes: ["Monthly running costs (use Monthly operating)", "Your own living costs while you get going (use Can I go full-time?)", "Tax, sales tax/VAT/GST and financing costs"],
     limits: "It's only as good as the list you give it. It doesn't know typical costs for your industry or location."
   },
   {
@@ -40,7 +32,7 @@ export const TOOLS = [
     needs: ["Each material or component, how many you use per unit and what each costs", "How many minutes one unit takes you", "What your time is worth per hour", "Packaging or overhead per unit", "The margin you're aiming for"],
     how: ["Materials = sum of (quantity × unit cost).", "Labour = minutes ÷ 60 × hourly rate.", "Cost per unit = materials + labour + overhead.", "Suggested price = cost per unit ÷ (1 − margin). Margin is capped at 94.9% so the maths stays sensible.", "Profit per unit = suggested price − cost per unit."],
     includes: ["Materials, your time and per-unit overhead", "Margin on the selling price (not markup on cost)"],
-    excludes: ["Fixed monthly costs like rent (spread those yourself, or use Monthly operating)", "Marketplace, payment or shipping fees unless you add them as a line", "Sales tax, GST or VAT"],
+    excludes: ["Fixed monthly costs like rent (spread those yourself, or use Monthly operating)", "Marketplace, payment or shipping fees unless you add them as a line", "Sales tax, VAT or GST"],
     limits: "Margin and markup are different: a 50% margin means doubling your cost, not adding half. Check the suggested price against what customers will actually pay."
   },
   {
@@ -63,14 +55,13 @@ export const TOOLS = [
     name: "New employee",
     question: "Can I afford to hire someone?",
     title: "True cost of an employee calculator",
-    description: "A wage is never the whole story. Add ACC, the leave you pay for, setup and extras to see what a hire really costs per year and per hour.",
+    description: "A wage is never the whole story. Add employer payroll taxes, the leave you pay for, setup and extras to see what a hire really costs per year and per hour.",
     helps: "Deciding whether you can afford a hire, and what they cost all-in compared with their wage.",
-    needs: ["Hourly rate and hours per week, or an annual salary", "The ACC levy rate (pre-filled with a New Zealand default)", "Each type of leave you will pay for, as a yearly amount: annual leave, public holidays, sick leave, cover while they're away", "One-off setup: equipment, onboarding", "Other annual costs: software seats, phone, training"],
-    how: ["Gross wage = hourly rate × hours per week × 52, or the salary you enter.", "ACC = gross wage × ACC/levies %.", "Leave = the sum of the leave lines you add.", "True annual cost = gross wage + ACC + leave + other annual costs.", "First year = true annual cost + one-off setup.", "Effective hourly cost = true annual cost ÷ (hours per week × 52)."],
-    includes: ["The ACC percentage you enter, applied to the gross wage", "Every leave line you add", "Setup and other annual costs you enter"],
-    excludes: ["Employer payroll taxes outside New Zealand", "Employer retirement contributions such as KiwiSaver (add them under Other annual if you want them counted)", "Any leave you don't add as a line, and overtime", "Recruitment fees, redundancy and any tax effects"],
-    limits: "Built around New Zealand employment. It isn't payroll or tax advice, and the default rates can change. Check them with Inland Revenue, ACC, Employment New Zealand or your accountant.",
-    regional: true
+    needs: ["Hourly rate and hours per week, or an annual salary", "Your employer payroll tax and levy rate, as a % of wages (for example social security, Medicare, unemployment or workers' compensation)", "Each type of leave you will pay for, as a yearly amount: vacation, public holidays, sick leave, cover while they're away", "One-off setup: equipment, onboarding", "Other annual costs: software seats, phone, training"],
+    how: ["Gross wage = hourly rate × hours per week × 52, or the salary you enter.", "Payroll taxes = gross wage × payroll taxes & levies %.", "Leave = the sum of the leave lines you add.", "True annual cost = gross wage + payroll taxes + leave + other annual costs.", "First year = true annual cost + one-off setup.", "Effective hourly cost = true annual cost ÷ (hours per week × 52)."],
+    includes: ["The payroll tax percentage you enter, applied to the gross wage", "Every leave line you add", "Setup and other annual costs you enter"],
+    excludes: ["Payroll taxes with a wage cap or a flat amount per employee (work out the yearly amount and add it under Other annual)", "Employer retirement and health insurance contributions (add them under Other annual if you want them counted)", "Any leave you don't add as a line, and overtime", "Recruitment fees, redundancy and any tax effects"],
+    limits: "Works for any country: you enter the rates that apply to you. It isn't payroll or tax advice, and rates and leave rules vary by country and state. Check yours with your payroll provider, tax authority or accountant."
   },
   {
     slug: "going-digital-costs",

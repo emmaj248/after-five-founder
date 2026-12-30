@@ -175,7 +175,7 @@ Moved to later: RSS and search (Release 4), per-post generated OG images (needs 
 
 Tool pages: `/tools/start-up-costs`, `/tools/bill-of-materials`, `/tools/monthly-operating-costs`, `/tools/new-employee-cost`, `/tools/going-digital-costs`, `/tools/can-i-go-full-time`, `/tools/software-stack`. The six costing calculators still run at `/costing-suite.html#…`, so existing links and saved work are untouched.
 
-**Regional settings:** `REGIONS` in `tools.js` lists NZ as available and US, AU and UK as not yet. Nothing for those three is published until the figures are checked against official sources.
+**Regional settings:** removed on 27 Dec 2026. The site is country agnostic: every calculator, including New employee, starts with no country-specific rates (the payroll tax field starts at 0%), money is formatted en-US with a $ sign, and exports have no currency label. Don't add country defaults back.
 
 **Calculator audit: resolved (25 Nov 2026).** You chose to remove KiwiSaver from the New employee calculator, and to replace the fixed 8% holiday pay with leave lines you enter yourself: a type, notes and a yearly amount. ACC stays as an editable rate. Saved work in the old format loads without the KiwiSaver and holiday % fields, and starts with an empty leave list.
 
