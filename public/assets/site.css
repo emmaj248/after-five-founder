@@ -71,6 +71,8 @@
 .sx-socs a:hover{background:var(--sx-ink);transform:translateY(-2px)}
 .sx-socs svg{width:18px;height:18px}
 .sx-base{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem;margin-top:3rem;padding-top:1.5rem;border-top:1px solid rgba(20,18,16,.14);font-size:.82rem;color:var(--sx-muted)}
+.sx-base a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.sx-base a:hover{color:var(--sx-gold-ink)}
 .sx-tm{max-width:76ch;margin:1rem 0 0;font-size:.74rem;line-height:1.45;color:var(--sx-muted)}
 @media(max-width:760px){.sx-foot-grid{grid-template-columns:1fr 1fr}.sx-brand{grid-column:1/-1}}
 
